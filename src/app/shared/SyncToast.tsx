@@ -21,18 +21,21 @@ export function SyncToast({ event }: SyncToastProps) {
     if (event.event === 'FIGMA_TO_GITHUB_COMPLETE') {
       const { createdCount = 0, updatedCount = 0, deletedCount = 0 } = event.result ?? {};
       const repo = event.repoName || 'GitHub';
+      const branch = event.git?.branch || event.branch;
+      const targetLabel = branch ? `${repo} (${branch})` : repo;
       setMessage(
         firstSummary
-          ? `🚀 Pushed to ${repo}: ${firstSummary}`
-          : `🚀 Pushed to ${repo}: +${createdCount} added, ~${updatedCount} updated, -${deletedCount} deleted`
+          ? `🚀 Pushed to ${targetLabel}: ${firstSummary}`
+          : `🚀 Pushed to ${targetLabel}: +${createdCount} added, ~${updatedCount} updated, -${deletedCount} deleted`
       );
       setType('success');
     } else if (event.event === 'FIGMA_TO_CODE_COMPLETE') {
       const { createdCount = 0, updatedCount = 0, deletedCount = 0 } = event.result ?? {};
+      const fileTag = event.fileName ? `[${event.fileName}] ` : '';
       setMessage(
         firstSummary
-          ? `✅ Figma ➔ Code: ${firstSummary}`
-          : `✅ Figma sync: +${createdCount} added, ~${updatedCount} updated, -${deletedCount} deleted`
+          ? `✅ ${fileTag}Figma ➔ Code: ${firstSummary}`
+          : `✅ ${fileTag}Figma sync: +${createdCount} added, ~${updatedCount} updated, -${deletedCount} deleted`
       );
       setType('success');
     } else if (event.event === 'CODE_TO_FIGMA_COMPLETE') {

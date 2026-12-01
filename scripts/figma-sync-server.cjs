@@ -24,15 +24,20 @@ const getComponentsDir = () => path.join(process.cwd(), 'src', 'components');
 const getPagesDir = () => path.join(process.cwd(), 'src', 'app', 'pages');
 const getTokensVariablesDir = () => path.join(process.cwd(), 'src', 'tokens', 'variables');
 const getStateFile = () => path.join(process.cwd(), '.sync-state.json');
+const getProjectsConfigFile = () => path.join(process.cwd(), '.sync-projects.json');
+
+const PRIMARY_PROJECT_DIR = 'D:\\HDFC\\Some Components';
 
 const PROJECT_REGISTRY = [
   {
     id: 'some-components',
     fileKey: 'NhsXzdYzA1O9TPQlRL3wC4',
     namePattern: /some[\s-_]*components/i,
-    projectDir: 'D:\\HDFC\\Some Components',
+    projectDir: PRIMARY_PROJECT_DIR,
     repoUrl: 'https://github.com/d1hdfc/Some-Components.git',
-    repoName: 'd1hdfc/Some-Components'
+    repoName: 'd1hdfc/Some-Components',
+    branch: 'main',
+    isExternalFile: false
   },
   {
     id: 'ui-components',
@@ -40,37 +45,106 @@ const PROJECT_REGISTRY = [
     namePattern: /ui[\s-_]*components|foundations/i,
     projectDir: 'D:\\HDFC\\UI Components',
     repoUrl: 'https://github.com/d1hdfc/UI-Components.git',
-    repoName: 'd1hdfc/UI-Components'
+    repoName: 'd1hdfc/UI-Components',
+    branch: 'main',
+    isExternalFile: false
   }
 ];
+
+function loadProjectOverrides() {
+  const cfgPath = getProjectsConfigFile();
+  if (fs.existsSync(cfgPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch { /* ignore */ }
+  }
+  return {};
+}
+
+function saveProjectOverride(fileKey, patch = {}) {
+  if (!fileKey) return {};
+  const all = loadProjectOverrides();
+  all[fileKey] = {
+    ...(all[fileKey] || {}),
+    ...patch,
+    updatedAt: new Date().toISOString()
+  };
+  try {
+    fs.writeFileSync(getProjectsConfigFile(), JSON.stringify(all, null, 2), 'utf8');
+  } catch { /* ignore */ }
+  return all[fileKey];
+}
+
+function deriveRepoNameFromUrl(repoUrl) {
+  if (!repoUrl) return 'd1hdfc/Some-Components';
+  const match = String(repoUrl).trim().match(/[:/]([^/:]+\/[^/]+?)(?:\.git)?$/);
+  return match ? match[1] : String(repoUrl).trim();
+}
 
 function resolveProjectContext(payload = {}) {
   const fileKey = String(payload.fileKey || '').trim();
   const fileName = String(payload.fileName || '').trim();
+  const overrides = loadProjectOverrides();
+  const fileOverride = fileKey ? overrides[fileKey] : null;
+  const customRepoUrl = String(payload.targetRepoUrl || fileOverride?.repoUrl || '').trim() || null;
+  const customBranch = String(payload.targetBranch || fileOverride?.branch || '').trim() || null;
 
   for (const entry of PROJECT_REGISTRY) {
     const keyMatch = fileKey && entry.fileKey === fileKey;
-    const nameMatch = fileName && entry.namePattern.test(fileName);
+    const nameMatch = !fileKey && fileName && entry.namePattern.test(fileName);
     if ((keyMatch || nameMatch) && fs.existsSync(entry.projectDir)) {
       if (process.cwd().toLowerCase() !== entry.projectDir.toLowerCase()) {
         process.chdir(entry.projectDir);
         codeParser.invalidateTokenCache();
         console.log(`[MultiProject] Switched active workspace -> ${entry.projectDir} (${entry.repoName})`);
       }
-      return entry;
+      const repoUrl = customRepoUrl || entry.repoUrl;
+      return {
+        ...entry,
+        fileKey: fileKey || entry.fileKey,
+        fileName: fileName || entry.id,
+        fileSlug: codeGenerator.toKebabCase(fileName || entry.id).replace(/^comp-/, ''),
+        repoUrl,
+        repoName: deriveRepoNameFromUrl(repoUrl),
+        branch: customBranch ? gitSync.sanitizeBranchName(customBranch) : entry.branch,
+        isExternalFile: false
+      };
     }
   }
 
-  const cwd = process.cwd();
-  const matchedByCwd = PROJECT_REGISTRY.find(e => e.projectDir.toLowerCase() === cwd.toLowerCase());
-  if (matchedByCwd) return matchedByCwd;
+  // External / teammate Figma file: keep active workspace in primary portal dir so live preview works at localhost:5174,
+  // while isolating all component/page state per fileKey and mapping GitHub push to a clean file-specific branch!
+  const targetDir = (fileOverride?.projectDir && fs.existsSync(fileOverride.projectDir))
+    ? fileOverride.projectDir
+    : (fs.existsSync(PRIMARY_PROJECT_DIR) ? PRIMARY_PROJECT_DIR : process.cwd());
+
+  if (process.cwd().toLowerCase() !== targetDir.toLowerCase()) {
+    process.chdir(targetDir);
+    codeParser.invalidateTokenCache();
+  }
+
+  const effectiveFileName = fileName || 'External Figma File';
+  const effectiveFileSlug = syncDiffEngine.resolveEffectiveFileSlug(
+    { fileSlug: payload.fileSlug, fileName: effectiveFileName },
+    fileKey
+  );
+  const effectiveFileKey = fileKey || `local:${effectiveFileSlug}`;
+  const repoUrl = customRepoUrl || 'https://github.com/d1hdfc/Some-Components.git';
+  const defaultBranch = customBranch
+    ? gitSync.sanitizeBranchName(customBranch)
+    : codeGenerator.sanitizeFileBranchName(effectiveFileName, effectiveFileKey);
 
   return {
-    id: 'default',
-    fileKey: fileKey || figmaApi.getFileKey(),
-    projectDir: cwd,
-    repoUrl: 'https://github.com/d1hdfc/Some-Components.git',
-    repoName: 'd1hdfc/Some-Components'
+    id: effectiveFileSlug,
+    fileKey: effectiveFileKey,
+    fileName: effectiveFileName,
+    fileSlug: effectiveFileSlug,
+    projectDir: targetDir,
+    repoUrl,
+    repoName: deriveRepoNameFromUrl(repoUrl),
+    branch: defaultBranch,
+    isExternalFile: Boolean(fileKey || fileName)
   };
 }
 
@@ -627,13 +701,27 @@ function applyFigmaLivePayload(payload, options = {}) {
     };
   }
 
-  resolveProjectContext(payload);
+  const project = resolveProjectContext(payload);
   lastCanvasPayload = payload;
 
   const targetSlugs = options.targetSlugs instanceof Set ? options.targetSlugs : null;
   const pendingDiffMap = new Map(
     (Array.isArray(options.pendingChanges) ? options.pendingChanges : []).map((item) => [item.slug, item])
   );
+
+  const syncState = syncDiffEngine.hydrateMultiFileState(loadSyncState());
+  const incomingFileKey = syncDiffEngine.resolveEffectiveFileKey(payload, syncState);
+  const incomingFileName = payload.fileName || project.fileName || 'Figma File';
+  const incomingFileSlug = syncDiffEngine.resolveEffectiveFileSlug(payload, incomingFileKey);
+  syncDiffEngine.ensureFileRecordInState(syncState, {
+    fileKey: incomingFileKey,
+    fileName: incomingFileName,
+    fileSlug: incomingFileSlug,
+    repoUrl: project.repoUrl,
+    repoName: project.repoName,
+    branch: project.branch,
+    isExternal: project.isExternalFile
+  });
 
   let tokensUpdated = 0;
   let createdCount = 0;
@@ -716,11 +804,15 @@ function applyFigmaLivePayload(payload, options = {}) {
         ? (item.pageName || payload.currentPageName || 'button')
         : (item.parentComponentName || item.name);
       if (!resolvedName) continue;
-      const kebab = codeGenerator.toKebabCase(resolvedName);
+      const isolated = syncDiffEngine.resolveIsolatedComponentSlug(resolvedName, incomingFileKey, incomingFileSlug, syncState);
+      const kebab = isolated.slug;
+      if (!kebab) continue;
       if (targetSlugs && !targetSlugs.has(kebab)) continue;
 
       getBeforeBundle(kebab);
-      const edits = SYNC_CODE_UPDATES ? applyCanvasComponentEditsToCode(item, semanticsPath, payload.currentPageName) : 0;
+      const edits = SYNC_CODE_UPDATES
+        ? applyCanvasComponentEditsToCode({ ...item, parentComponentName: kebab, name: kebab }, semanticsPath, payload.currentPageName)
+        : 0;
       if (edits > 0) {
         updatedCount += edits;
         if (!updatedComponents.includes(kebab)) updatedComponents.push(kebab);
@@ -729,26 +821,30 @@ function applyFigmaLivePayload(payload, options = {}) {
     }
   }
 
-  // 3. Apply Universal Component Additions, Canvas Property Edits & Surgical Deletions
+  // 3. Apply Universal Component Additions, Canvas Property Edits & Scoped Deletions (per-fileKey isolated)
+  const seenKebabs = new Set();
   if (Array.isArray(payload.components)) {
-    const syncState = loadSyncState();
     const seenIds = new Set();
-    const seenKebabs = new Set();
 
-    // Deduplicate incoming components by kebab name (preferring COMPONENT_SET over COMPONENT)
+    // Deduplicate incoming components by isolated kebab name (preventing cross-file overwrites)
     const dedupedByKebab = new Map();
     for (const comp of payload.components) {
       if (!comp || !comp.id || !comp.name) continue;
-      const kebab = codeGenerator.toKebabCase(comp.name);
+      const isolated = syncDiffEngine.resolveIsolatedComponentSlug(comp.name, incomingFileKey, incomingFileSlug, syncState);
+      const kebab = isolated.slug;
       if (!kebab || kebab === 'assets') continue;
       const existing = dedupedByKebab.get(kebab);
       if (!existing || (comp.type === 'COMPONENT_SET' && existing.type !== 'COMPONENT_SET')) {
-        dedupedByKebab.set(kebab, comp);
+        dedupedByKebab.set(kebab, {
+          ...comp,
+          targetSlug: kebab,
+          sourceFileKey: incomingFileKey,
+          sourceFileName: incomingFileName
+        });
       }
     }
 
-    for (const comp of dedupedByKebab.values()) {
-      const kebab = codeGenerator.toKebabCase(comp.name);
+    for (const [kebab, comp] of dedupedByKebab.entries()) {
       const pascal = codeGenerator.toPascalCase(kebab);
       const pageName = `${pascal}Page`;
       seenIds.add(comp.id);
@@ -771,16 +867,19 @@ function applyFigmaLivePayload(payload, options = {}) {
       if (!hasAllFiveFiles) {
         suppressWatcherUntil = Date.now() + 3000;
         const beforeBundle = getBeforeBundle(kebab);
-        console.log(`[FigmaSync] ➕ ADDED: Component <${comp.name}> -> created 5-file bundle + ${pageName} in src/components/${kebab}`);
-        codeGenerator.generateComponentFiles(comp);
-        applyCanvasComponentEditsToCode(comp, semanticsPath);
+        console.log(`[FigmaSync] ➕ ADDED [${incomingFileName}]: Component <${comp.name}> -> created 5-file bundle + ${pageName} in src/components/${kebab}`);
+        codeGenerator.generateComponentFiles(comp, { targetSlug: kebab });
+        applyCanvasComponentEditsToCode({ ...comp, name: kebab }, semanticsPath);
         touchMainStylesheet();
 
         syncDiffEngine.recordComponentCodeSnapshotInState(syncState, kebab, {
           id: comp.id,
           name: comp.name,
           type: comp.type || 'COMPONENT',
-          pageName: comp.pageName || payload.currentPageName || 'Canvas'
+          pageName: comp.pageName || payload.currentPageName || 'Canvas',
+          sourceFileKey: incomingFileKey,
+          sourceFileName: incomingFileName,
+          fileSlug: incomingFileSlug
         });
 
         createdCount++;
@@ -788,11 +887,13 @@ function applyFigmaLivePayload(payload, options = {}) {
 
         const afterBundle = syncDiffEngine.readComponentBundleSnapshot(kebab);
         const summary = pendingDiffMap.get(kebab)?.summary ||
-          `${kebab}: created 5 component files (.tsx, .types.ts, .scss, .dart, .md) & ${pageName} in portal`;
+          `${kebab}: created 5 component files (.tsx, .types.ts, .scss, .dart, .md) & ${pageName} from "${incomingFileName}"`;
         updatesList.push({
           slug: kebab,
           componentName: pascal,
           pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
           action: 'added',
           direction: 'figma-to-code',
           summary,
@@ -806,8 +907,11 @@ function applyFigmaLivePayload(payload, options = {}) {
           slug: kebab,
           componentName: pascal,
           pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
           summary,
           details: pendingDiffMap.get(kebab)?.details || [
+            `Source Figma file: "${incomingFileName}" (${incomingFileKey})`,
             `Scaffolded src/components/${kebab}/${kebab}.tsx, .types.ts, .scss, .dart, .md`,
             `Scaffolded portal page src/app/pages/${pageName}/${pageName}.tsx and registered in sidebar`
           ],
@@ -815,19 +919,19 @@ function applyFigmaLivePayload(payload, options = {}) {
         });
       } else {
         const beforeBundle = getBeforeBundle(kebab);
-        const inspectedChanges = syncDiffEngine.inspectFigmaVsCodeComponentChanges(comp, payload.currentPageName);
+        const inspectedChanges = syncDiffEngine.inspectFigmaVsCodeComponentChanges({ ...comp, name: kebab }, payload.currentPageName);
         let edits = 0;
         if (SYNC_CODE_UPDATES && !processedComponentNames.has(kebab)) {
-          edits = applyCanvasComponentEditsToCode(comp, semanticsPath);
+          edits = applyCanvasComponentEditsToCode({ ...comp, name: kebab }, semanticsPath);
           if (edits > 0) {
             updatedCount += edits;
             if (!updatedComponents.includes(kebab)) updatedComponents.push(kebab);
-            console.log(`[FigmaSync] ✏️ UPDATED: Component <${comp.name}> (${edits} token/style update(s)) in src/components/${kebab}`);
+            console.log(`[FigmaSync] ✏️ UPDATED [${incomingFileName}]: Component <${comp.name}> (${edits} token/style update(s)) in src/components/${kebab}`);
           }
         }
 
         // Write/update markdown docs for this targeted component
-        const docRes = codeGenerator.writeComponentDocs(comp);
+        const docRes = codeGenerator.writeComponentDocs({ ...comp, targetSlug: kebab, sourceFileName: incomingFileName });
         const wasUpdated = edits > 0 || updatedComponents.includes(kebab) || (docRes?.changes?.length > 0);
 
         // Remove any synthetic local:<kebab> record once the real Figma node ID is synced
@@ -839,7 +943,10 @@ function applyFigmaLivePayload(payload, options = {}) {
           id: comp.id,
           name: comp.name,
           type: comp.type || 'COMPONENT',
-          pageName: comp.pageName || payload.currentPageName || 'Canvas'
+          pageName: comp.pageName || payload.currentPageName || 'Canvas',
+          sourceFileKey: incomingFileKey,
+          sourceFileName: incomingFileName,
+          fileSlug: incomingFileSlug
         });
 
         if (wasUpdated) {
@@ -861,6 +968,8 @@ function applyFigmaLivePayload(payload, options = {}) {
             slug: kebab,
             componentName: pascal,
             pageName,
+            fileKey: incomingFileKey,
+            fileName: incomingFileName,
             action: 'updated',
             direction: 'figma-to-code',
             summary,
@@ -874,6 +983,8 @@ function applyFigmaLivePayload(payload, options = {}) {
             slug: kebab,
             componentName: pascal,
             pageName,
+            fileKey: incomingFileKey,
+            fileName: incomingFileName,
             summary,
             details: allDetails.length > 0 ? allDetails : ['Updated component styles and documentation from Figma'],
             files: buildFileDiffObjects(kebab, pageName, beforeBundle, afterBundle, 'updated')
@@ -882,19 +993,31 @@ function applyFigmaLivePayload(payload, options = {}) {
       }
     }
 
-    // Handle deletions (only for targeted slugs if targetSlugs is provided)
+    // Handle SCOPED component deletions ONLY for components owned by THIS incomingFileKey!
+    const ownedComponentSlugs = new Set(syncState.files?.[incomingFileKey]?.componentSlugs || []);
+    for (const [, entry] of Object.entries(syncState.components || {})) {
+      if (entry && entry.sourceFileKey === incomingFileKey && entry.kebab) {
+        ownedComponentSlugs.add(entry.kebab);
+      }
+    }
+
     const candidateDeletions = new Set();
     if (Array.isArray(payload.deletedComponents)) {
       for (const delItem of payload.deletedComponents) {
         const delName = typeof delItem === 'string' ? delItem : delItem?.name;
-        if (delName) candidateDeletions.add(codeGenerator.toKebabCase(delName));
+        if (delName) {
+          const isolated = syncDiffEngine.resolveIsolatedComponentSlug(delName, incomingFileKey, incomingFileSlug, syncState);
+          if (isolated.slug) candidateDeletions.add(isolated.slug);
+        }
       }
     }
 
     const isFullDocumentScan = Boolean(payload.isFullScan);
     if (isFullDocumentScan && fs.existsSync(componentsDir)) {
       for (const entry of fs.readdirSync(componentsDir, { withFileTypes: true })) {
-        if (entry.isDirectory() && entry.name !== 'assets' && !seenKebabs.has(entry.name)) {
+        if (!entry.isDirectory() || entry.name === 'assets' || seenKebabs.has(entry.name)) continue;
+        const ownerKey = syncDiffEngine.getOwnerFileKeyForComponent(entry.name, syncState);
+        if (ownedComponentSlugs.has(entry.name) || ownerKey === incomingFileKey) {
           candidateDeletions.add(entry.name);
         }
       }
@@ -904,23 +1027,30 @@ function applyFigmaLivePayload(payload, options = {}) {
       if (seenKebabs.has(delKebab)) continue;
       if (targetSlugs && !targetSlugs.has(delKebab)) continue;
 
+      const ownerKey = syncDiffEngine.getOwnerFileKeyForComponent(delKebab, syncState);
+      if (ownerKey && ownerKey !== incomingFileKey && !ownedComponentSlugs.has(delKebab)) {
+        continue;
+      }
+
       const pascal = codeGenerator.toPascalCase(delKebab);
       const pageName = `${pascal}Page`;
       const beforeBundle = getBeforeBundle(delKebab);
 
       suppressWatcherUntil = Date.now() + 3000;
       if (codeGenerator.deleteComponentFiles(delKebab)) {
-        console.log(`[FigmaSync] 🗑️ AUTO-DELETED: Component <${delKebab}> surgically removed from src/components/${delKebab} and ${pageName}`);
+        console.log(`[FigmaSync] 🗑️ AUTO-DELETED [${incomingFileName}]: Component <${delKebab}> surgically removed from src/components/${delKebab} and ${pageName}`);
         touchMainStylesheet();
         deletedCount++;
         removedComponents.push(delKebab);
 
         const summary = pendingDiffMap.get(delKebab)?.summary ||
-          `${delKebab}: removed from src/components/${delKebab} & deleted ${pageName} because it was deleted in Figma`;
+          `${delKebab}: removed from src/components/${delKebab} & deleted ${pageName} because it was deleted in "${incomingFileName}"`;
         updatesList.push({
           slug: delKebab,
           componentName: pascal,
           pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
           action: 'deleted',
           direction: 'figma-to-code',
           summary,
@@ -934,6 +1064,8 @@ function applyFigmaLivePayload(payload, options = {}) {
           slug: delKebab,
           componentName: pascal,
           pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
           summary,
           details: [
             `Removed folder src/components/${delKebab}/ and cleaned export in src/components/index.ts`,
@@ -944,15 +1076,153 @@ function applyFigmaLivePayload(payload, options = {}) {
       }
 
       for (const [sid, srec] of Object.entries(syncState.components)) {
-        if ((srec?.kebab || codeGenerator.toKebabCase(srec?.name || '')) === delKebab) {
+        if ((srec?.kebab || codeGenerator.toKebabCase(srec?.name || '')) === delKebab && srec?.sourceFileKey === incomingFileKey) {
           delete syncState.components[sid];
         }
       }
+      if (syncState.files?.[incomingFileKey]?.componentSlugs) {
+        syncState.files[incomingFileKey].componentSlugs = syncState.files[incomingFileKey].componentSlugs.filter((s) => s !== delKebab);
+      }
+    }
+  }
+
+  // 3b. Apply Synced Figma Pages (top-level frames/screens) -> src/figma/syncedPages.json + src/app/pages/<PageName>Page/
+  if (Array.isArray(payload.pages)) {
+    const syncablePages = syncDiffEngine.buildSyncableFigmaPages(
+      payload,
+      seenKebabs,
+      incomingFileKey,
+      incomingFileSlug,
+      syncState
+    );
+    const existingSynced = syncDiffEngine.loadSyncedPages().pages;
+    const existingPageMap = new Map(existingSynced.map((p) => [p.slug, p]));
+    const seenPageSlugs = new Set();
+
+    for (const figPage of syncablePages) {
+      seenPageSlugs.add(figPage.slug);
+      if (targetSlugs && !targetSlugs.has(figPage.slug)) continue;
+
+      const prevPage = existingPageMap.get(figPage.slug);
+      const isNewPage = !prevPage;
+      const isChangedPage = !prevPage || prevPage.hash !== figPage.hash;
+
+      suppressWatcherUntil = Date.now() + 2500;
+      syncDiffEngine.upsertSyncedFigmaPage(figPage);
+      appPageGenerator.ensureFigmaScreenPage(figPage);
+
+      const fileRec = syncDiffEngine.ensureFileRecordInState(syncState, {
+        fileKey: incomingFileKey,
+        fileName: incomingFileName,
+        fileSlug: incomingFileSlug
+      });
+      if (!fileRec.pageSlugs.includes(figPage.slug)) {
+        fileRec.pageSlugs.push(figPage.slug);
+      }
+
+      if (isChangedPage) {
+        if (isNewPage) createdCount++;
+        else updatedCount++;
+        const actionWord = isNewPage ? 'added' : 'updated';
+        const summary = pendingDiffMap.get(figPage.slug)?.summary ||
+          `${figPage.slug}: ${isNewPage ? 'created' : 'updated'} portal page ${figPage.pageName} (${figPage.frameCount} frame(s)) from "${incomingFileName}"`;
+        updatesList.push({
+          slug: figPage.slug,
+          componentName: figPage.name,
+          pageName: figPage.pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          action: actionWord,
+          direction: 'figma-to-code',
+          summary,
+          timestamp: nowIso
+        });
+        historyEntries.push({
+          id: `sync-page-${figPage.slug}-${Date.now()}`,
+          timestamp: nowIso,
+          direction: 'figma-to-code',
+          action: actionWord,
+          slug: figPage.slug,
+          componentName: figPage.name,
+          pageName: figPage.pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          summary,
+          details: [
+            `Synced Figma page "${figPage.name}" from "${incomingFileName}"`,
+            `Frames (${figPage.frameCount}): ${figPage.frames.slice(0, 5).map((f) => `${f.name} (${f.width}×${f.height})`).join(', ')}`
+          ],
+          files: [
+            {
+              path: `src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx`,
+              ext: 'tsx',
+              action: actionWord,
+              diff: `+ Generated Figma Screen Page ${figPage.pageName} (${figPage.frameCount} frame(s))`
+            }
+          ]
+        });
+      }
     }
 
-    syncState.lastSync = nowIso;
-    saveSyncState(syncState);
+    // Scoped deletion for removed Figma Pages belonging ONLY to incomingFileKey
+    if (Boolean(payload.isFullScan)) {
+      for (const prevPage of existingSynced) {
+        if (prevPage.fileKey !== incomingFileKey) continue;
+        if (seenPageSlugs.has(prevPage.slug)) continue;
+        if (targetSlugs && !targetSlugs.has(prevPage.slug)) continue;
+
+        suppressWatcherUntil = Date.now() + 2500;
+        syncDiffEngine.removeSyncedFigmaPage(prevPage.slug);
+        const pageDir = path.join(getPagesDir(), prevPage.pageName);
+        if (fs.existsSync(pageDir)) {
+          fs.rmSync(pageDir, { recursive: true, force: true });
+        }
+        if (syncState.files?.[incomingFileKey]?.pageSlugs) {
+          syncState.files[incomingFileKey].pageSlugs = syncState.files[incomingFileKey].pageSlugs.filter((s) => s !== prevPage.slug);
+        }
+        deletedCount++;
+        const summary = `${prevPage.slug}: removed portal page ${prevPage.pageName} because it was removed in "${incomingFileName}"`;
+        updatesList.push({
+          slug: prevPage.slug,
+          componentName: prevPage.name,
+          pageName: prevPage.pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          action: 'deleted',
+          direction: 'figma-to-code',
+          summary,
+          timestamp: nowIso
+        });
+        historyEntries.push({
+          id: `sync-del-page-${prevPage.slug}-${Date.now()}`,
+          timestamp: nowIso,
+          direction: 'figma-to-code',
+          action: 'deleted',
+          slug: prevPage.slug,
+          componentName: prevPage.name,
+          pageName: prevPage.pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          summary,
+          details: [`Deleted src/app/pages/${prevPage.pageName}/ and cleaned src/figma/syncedPages.json`],
+          files: [
+            {
+              path: `src/app/pages/${prevPage.pageName}/${prevPage.pageName}.tsx`,
+              ext: 'tsx',
+              action: 'deleted',
+              diff: `- Deleted Figma Screen Page ${prevPage.pageName}`
+            }
+          ]
+        });
+      }
+    }
   }
+
+  syncState.lastSync = nowIso;
+  if (syncState.files?.[incomingFileKey]) {
+    syncState.files[incomingFileKey].lastSync = nowIso;
+  }
+  saveSyncState(syncState);
 
   // 4. Create / update <component-name>.md docs for non-targeted scans
   const docsUpdated = targetSlugs ? updatesList.length : syncComponentDocs(payload);
@@ -1096,6 +1366,51 @@ function handleSocketMessage(socket, rawMessage) {
     const channelName = data.channel || 'figma-sync';
     const payload = data.message;
 
+    // 0a. Plugin connected & sent active Figma file metadata -> reply with resolved repo/branch config
+    if (payload?.event === 'PLUGIN_FILE_HELLO') {
+      const project = resolveProjectContext(payload);
+      broadcastToChannel(channelName, {
+        event: 'FILE_REPO_CONFIG_SAVED',
+        fileKey: project.fileKey,
+        fileName: project.fileName,
+        fileSlug: project.fileSlug,
+        repoUrl: project.repoUrl,
+        repoName: project.repoName,
+        branch: project.branch,
+        isExternalFile: project.isExternalFile
+      });
+      return;
+    }
+
+    // 0b. Save per-fileKey GitHub repo / branch mapping from Plugin UI
+    if (payload?.event === 'SAVE_FILE_REPO_CONFIG') {
+      const fileKey = String(payload.fileKey || '').trim();
+      if (fileKey) {
+        saveProjectOverride(fileKey, {
+          fileName: payload.fileName,
+          fileSlug: payload.fileSlug,
+          repoUrl: payload.repoUrl,
+          branch: payload.branch
+        });
+      }
+      const project = resolveProjectContext({
+        ...payload,
+        targetRepoUrl: payload.repoUrl,
+        targetBranch: payload.branch
+      });
+      broadcastToChannel(channelName, {
+        event: 'FILE_REPO_CONFIG_SAVED',
+        fileKey: project.fileKey,
+        fileName: project.fileName,
+        fileSlug: project.fileSlug,
+        repoUrl: project.repoUrl,
+        repoName: project.repoName,
+        branch: project.branch,
+        isExternalFile: project.isExternalFile
+      });
+      return;
+    }
+
     // 0. Portal-initiated Pre-Sync Request -> ask plugin for canvas snapshot or compute from cached/local state
     if (payload?.event === 'PORTAL_REQUEST_PRE_SYNC') {
       const direction = payload.direction || 'code-to-figma';
@@ -1161,16 +1476,23 @@ function handleSocketMessage(socket, rawMessage) {
         projectDir: project.projectDir,
         repoName: project.repoName,
         repoUrl: project.repoUrl,
-        fileName: payload.fileName,
-        fileKey: payload.fileKey || project.fileKey
+        branch: project.branch,
+        isExternalFile: project.isExternalFile,
+        fileName: payload.fileName || project.fileName,
+        fileKey: payload.fileKey || project.fileKey,
+        fileSlug: payload.fileSlug || project.fileSlug
       });
       return;
     }
 
-    // 2. Confirmed Sync Execution (Triggered ONLY after user clicks "Yes" in confirmation popup)
+    // 2. Confirmed Sync Execution (Triggered ONLY after user clicks "Allow" in confirmation popup)
     if (payload?.event === 'CONFIRM_SYNC_EXECUTION') {
       const direction = payload.direction || lastPendingDiff.direction || 'figma-to-code';
-      const sourcePayload = payload.canvasPayload || lastPendingDiff.payload || lastCanvasPayload || payload;
+      const sourcePayload = {
+        ...(payload.canvasPayload || lastPendingDiff.payload || lastCanvasPayload || payload),
+        targetRepoUrl: payload.targetRepoUrl,
+        targetBranch: payload.targetBranch
+      };
       const project = resolveProjectContext(sourcePayload);
 
       const pendingItems = Array.isArray(payload.pendingChanges) && payload.pendingChanges.length > 0
@@ -1182,7 +1504,7 @@ function handleSocketMessage(socket, rawMessage) {
         : pendingItems.map((i) => i.slug);
       const confirmedSlugsSet = new Set(confirmedSlugsArray);
 
-      console.log(`\n[Bridge] ✅ User Confirmed "YES" for ${direction.toUpperCase()} — Executing surgical sync for ${confirmedSlugsSet.size} targeted item(s): [${Array.from(confirmedSlugsSet).join(', ')}]`);
+      console.log(`\n[Bridge] ✅ User Confirmed "ALLOW" for ${direction.toUpperCase()} [${project.fileName} -> ${project.branch}] — Executing surgical sync for ${confirmedSlugsSet.size} targeted item(s): [${Array.from(confirmedSlugsSet).join(', ')}]`);
 
       if (direction === 'code-to-figma') {
         const result = executeSurgicalCodeToFigmaSync(pendingItems.filter((i) => confirmedSlugsSet.has(i.slug)), project);
@@ -1192,7 +1514,10 @@ function handleSocketMessage(socket, rawMessage) {
           updatesList: result.updatesList,
           historyEntries: result.historyEntries,
           projectDir: project.projectDir,
-          repoName: project.repoName
+          repoName: project.repoName,
+          branch: project.branch,
+          fileKey: project.fileKey,
+          fileName: project.fileName
         });
         return;
       }
@@ -1216,7 +1541,10 @@ function handleSocketMessage(socket, rawMessage) {
 
         gitResult = gitSync.commitAndPush(commitMsg, {
           cwd: project.projectDir,
-          repoUrl: project.repoUrl
+          repoUrl: project.repoUrl,
+          branch: project.branch,
+          isExternalFile: project.isExternalFile,
+          fileSlug: project.fileSlug
         });
       }
 
@@ -1229,8 +1557,10 @@ function handleSocketMessage(socket, rawMessage) {
         projectDir: project.projectDir,
         repoName: project.repoName,
         repoUrl: project.repoUrl,
-        fileName: sourcePayload.fileName,
+        branch: gitResult?.branch || project.branch,
+        fileName: sourcePayload.fileName || project.fileName,
         fileKey: sourcePayload.fileKey || project.fileKey,
+        fileSlug: sourcePayload.fileSlug || project.fileSlug,
         source: 'confirmed-manual'
       });
       return;
@@ -1277,7 +1607,10 @@ function handleSocketMessage(socket, rawMessage) {
 
         gitResult = gitSync.commitAndPush(commitMsg, {
           cwd: project.projectDir,
-          repoUrl: project.repoUrl
+          repoUrl: project.repoUrl,
+          branch: project.branch,
+          isExternalFile: project.isExternalFile,
+          fileSlug: project.fileSlug
         });
       }
 
@@ -1290,8 +1623,10 @@ function handleSocketMessage(socket, rawMessage) {
         projectDir: project.projectDir,
         repoName: project.repoName,
         repoUrl: project.repoUrl,
-        fileName: payload.fileName,
+        branch: gitResult?.branch || project.branch,
+        fileName: payload.fileName || project.fileName,
         fileKey: payload.fileKey || project.fileKey,
+        fileSlug: payload.fileSlug || project.fileSlug,
         source: payload.reason || 'manual'
       });
       return;
@@ -1876,6 +2211,41 @@ const server = http.createServer(async (req, res) => {
         connectedBridgeClients: clientsCount
       })
     );
+    return;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/sync/projects') {
+    const syncState = syncDiffEngine.hydrateMultiFileState(loadSyncState());
+    const overrides = loadProjectOverrides();
+    const syncedPages = syncDiffEngine.loadSyncedPages().pages;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        primaryFileKey: syncState.primaryFileKey,
+        files: syncState.files,
+        overrides,
+        syncedPagesCount: syncedPages.length
+      })
+    );
+    return;
+  }
+
+  if (req.method === 'POST' && pathname === '/api/sync/project-config') {
+    const body = await parseBody(req);
+    const fileKey = String(body.fileKey || '').trim();
+    if (!fileKey) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'fileKey is required' }));
+      return;
+    }
+    const saved = saveProjectOverride(fileKey, {
+      fileName: body.fileName,
+      fileSlug: body.fileSlug,
+      repoUrl: body.repoUrl,
+      branch: body.branch
+    });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', fileKey, config: saved }));
     return;
   }
 

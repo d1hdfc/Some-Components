@@ -5,14 +5,14 @@
 
 _No description set in Figma._
 
-> Last updated: 2026-11-27T10:36:14.570Z
+> Last updated: 2026-11-30T08:30:44.422Z
 
 ## Overview
 
 | Field | Value |
 | --- | --- |
 | Figma name | Button 2 |
-| Node ID | 8200:5034 |
+| Node ID | 8214:1335 |
 | Node type | COMPONENT_SET |
 | Figma page | Button 2 |
 | Variants | 320 |
@@ -60,9 +60,9 @@ UIButton2()
 | Size | Width × Height | Padding (T R B L) | Gap | Radius | Font size |
 | --- | --- | --- | --- | --- | --- |
 | Large | 154px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px |
-| Medium | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px |
-| Small | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px |
-| Xsmall | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px |
+| Medium | 132px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px |
+| Small | 118px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px |
+| Xsmall | 99px × 28px | 0px 8px 0px 8px | 2px | 8px | 12px |
 
 ## Base specs
 
@@ -104,19 +104,19 @@ UIButton2()
 | size=Large, style=Link, state=Pressed, type=Icon | 24px × 24px | 0px 0px 0px 0px | 0px | 0px | 18px | — | #FFFFFF | — |
 | size=Large, style=Link, state=Pressed, type=White | 114px × 24px | 0px 0px 0px 0px | 0px | 0px | 18px | — | #FFFFFF | — |
 | size=Large, style=Primary, state=Default, type=Default | 154px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | #C7B9FF | #FFFFFF | #FFFFFF |
-| size=Large, style=Primary, state=Default, type=Gradient | 194px × 72px | 0px 40px 0px 40px | 0px | 12px | 18px | — | #FFFFFF | — |
+| size=Large, style=Primary, state=Default, type=Gradient | 195px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | — | #FFFFFF | — |
 | size=Large, style=Primary, state=Default, type=Icon | 48px × 48px | 0px 12px 0px 12px | 0px | 12px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Large, style=Primary, state=Default, type=White | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |
+| size=Large, style=Primary, state=Default, type=White | 195px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |
 | size=Large, style=Primary, state=Disabled, type=Default | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #00815A | #F3F6FD | — |
 | size=Large, style=Primary, state=Disabled, type=Gradient | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | — | #FFFFFF | — |
 | size=Large, style=Primary, state=Disabled, type=Icon | 48px × 48px | 0px 12px 0px 12px | 0px | 12px | 18px | #00815A | #FFFFFF | — |
 | size=Large, style=Primary, state=Disabled, type=White | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #FFFFFF | #9CB4F7 | — |
-| size=Large, style=Primary, state=Focus, type=Default | 195px × 72px | 0px 40px 0px 40px | 0px | 12px | 18px | #C7B9FF | #FFFFFF | #FFFFFF |
-| size=Large, style=Primary, state=Focus, type=Gradient | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | — | #FFFFFF | — |
+| size=Large, style=Primary, state=Focus, type=Default | 195px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | #C7B9FF | #FFFFFF | #FFFFFF |
+| size=Large, style=Primary, state=Focus, type=Gradient | 195px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | — | #FFFFFF | — |
 | size=Large, style=Primary, state=Focus, type=Icon | 48px × 48px | 0px 12px 0px 12px | 0px | 12px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Large, style=Primary, state=Focus, type=White | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |
+| size=Large, style=Primary, state=Focus, type=White | 195px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |
 | size=Large, style=Primary, state=Hover, type=Default | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #D61C53 | #FFFFFF | — |
-| size=Large, style=Primary, state=Hover, type=Gradient | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | — | #FFFFFF | — |
+| size=Large, style=Primary, state=Hover, type=Gradient | 194px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | — | #FFFFFF | — |
 | size=Large, style=Primary, state=Hover, type=Icon | 48px × 48px | 0px 12px 0px 12px | 0px | 12px | 18px | #D61C53 | #FFFFFF | — |
 | size=Large, style=Primary, state=Hover, type=White | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |
 | size=Large, style=Primary, state=Pressed, type=Default | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #00815A | #FFFFFF | — |
@@ -186,23 +186,23 @@ UIButton2()
 | size=Medium, style=Primary, state=Default, type=Default | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #1C3FCA | #FFFFFF | — |
 | size=Medium, style=Primary, state=Default, type=Gradient | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #FFFFFF | — |
 | size=Medium, style=Primary, state=Default, type=Icon | 40px × 40px | 0px 12px 0px 12px | 0px | 12px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Medium, style=Primary, state=Default, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
+| size=Medium, style=Primary, state=Default, type=White | 132px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
 | size=Medium, style=Primary, state=Disabled, type=Default | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #00815A | #F3F6FD | — |
 | size=Medium, style=Primary, state=Disabled, type=Gradient | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #FFFFFF | — |
 | size=Medium, style=Primary, state=Disabled, type=Icon | 40px × 40px | 0px 12px 0px 12px | 0px | 12px | 18px | #00815A | #FFFFFF | — |
-| size=Medium, style=Primary, state=Disabled, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #9CB4F7 | — |
+| size=Medium, style=Primary, state=Disabled, type=White | 132px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #9CB4F7 | — |
 | size=Medium, style=Primary, state=Focus, type=Default | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #1C3FCA | #FFFFFF | — |
 | size=Medium, style=Primary, state=Focus, type=Gradient | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #FFFFFF | — |
 | size=Medium, style=Primary, state=Focus, type=Icon | 40px × 40px | 0px 12px 0px 12px | 0px | 12px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Medium, style=Primary, state=Focus, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
+| size=Medium, style=Primary, state=Focus, type=White | 132px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
 | size=Medium, style=Primary, state=Hover, type=Default | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #D61C53 | #FFFFFF | — |
 | size=Medium, style=Primary, state=Hover, type=Gradient | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #FFFFFF | — |
 | size=Medium, style=Primary, state=Hover, type=Icon | 40px × 40px | 0px 12px 0px 12px | 0px | 12px | 18px | #D61C53 | #FFFFFF | — |
-| size=Medium, style=Primary, state=Hover, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
+| size=Medium, style=Primary, state=Hover, type=White | 132px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
 | size=Medium, style=Primary, state=Pressed, type=Default | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #00815A | #FFFFFF | — |
 | size=Medium, style=Primary, state=Pressed, type=Gradient | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #FFFFFF | — |
 | size=Medium, style=Primary, state=Pressed, type=Icon | 40px × 40px | 0px 12px 0px 12px | 0px | 12px | 18px | #00815A | #FFFFFF | — |
-| size=Medium, style=Primary, state=Pressed, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
+| size=Medium, style=Primary, state=Pressed, type=White | 132px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |
 | size=Medium, style=Secondary, state=Default, type=Default | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #00815A | #1C3FCA | #1C3FCA |
 | size=Medium, style=Secondary, state=Default, type=Gradient | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #00815A | — | — |
 | size=Medium, style=Secondary, state=Default, type=Icon | 40px × 40px | 0px 12px 0px 12px | 0px | 12px | 18px | #00815A | #FFFFFF | #1C3FCA |
@@ -266,23 +266,23 @@ UIButton2()
 | size=Small, style=Primary, state=Default, type=Default | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #1C3FCA | #FFFFFF | — |
 | size=Small, style=Primary, state=Default, type=Gradient | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #FFFFFF | — |
 | size=Small, style=Primary, state=Default, type=Icon | 36px × 36px | 0px 8px 0px 8px | 0px | 8px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Small, style=Primary, state=Default, type=White | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
+| size=Small, style=Primary, state=Default, type=White | 118px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
 | size=Small, style=Primary, state=Disabled, type=Default | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #00815A | #F3F6FD | — |
 | size=Small, style=Primary, state=Disabled, type=Gradient | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #FFFFFF | — |
 | size=Small, style=Primary, state=Disabled, type=Icon | 36px × 36px | 0px 8px 0px 8px | 0px | 8px | 18px | #00815A | #FFFFFF | — |
-| size=Small, style=Primary, state=Disabled, type=White | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #9CB4F7 | — |
+| size=Small, style=Primary, state=Disabled, type=White | 118px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #9CB4F7 | — |
 | size=Small, style=Primary, state=Focus, type=Default | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #1C3FCA | #FFFFFF | — |
 | size=Small, style=Primary, state=Focus, type=Gradient | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #FFFFFF | — |
 | size=Small, style=Primary, state=Focus, type=Icon | 36px × 36px | 0px 8px 0px 8px | 0px | 8px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Small, style=Primary, state=Focus, type=White | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
+| size=Small, style=Primary, state=Focus, type=White | 118px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
 | size=Small, style=Primary, state=Hover, type=Default | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #D61C53 | #FFFFFF | — |
 | size=Small, style=Primary, state=Hover, type=Gradient | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #FFFFFF | — |
 | size=Small, style=Primary, state=Hover, type=Icon | 36px × 36px | 0px 8px 0px 8px | 0px | 8px | 18px | #D61C53 | #FFFFFF | — |
-| size=Small, style=Primary, state=Hover, type=White | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
+| size=Small, style=Primary, state=Hover, type=White | 118px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
 | size=Small, style=Primary, state=Pressed, type=Default | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #00815A | #FFFFFF | — |
 | size=Small, style=Primary, state=Pressed, type=Gradient | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #FFFFFF | — |
 | size=Small, style=Primary, state=Pressed, type=Icon | 36px × 36px | 0px 8px 0px 8px | 0px | 8px | 18px | #00815A | #FFFFFF | — |
-| size=Small, style=Primary, state=Pressed, type=White | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
+| size=Small, style=Primary, state=Pressed, type=White | 118px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #FFFFFF | #1C3FCA | — |
 | size=Small, style=Secondary, state=Default, type=Default | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #00815A | #1C3FCA | #1C3FCA |
 | size=Small, style=Secondary, state=Default, type=Gradient | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | #00815A | — | — |
 | size=Small, style=Secondary, state=Default, type=Icon | 36px × 36px | 0px 8px 0px 8px | 0px | 8px | 18px | #00815A | #FFFFFF | #1C3FCA |
@@ -346,23 +346,23 @@ UIButton2()
 | size=Xsmall, style=Primary, state=Default, type=Default | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #1C3FCA | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Default, type=Gradient | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | — | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Default, type=Icon | 28px × 28px | 0px 8px 0px 8px | 0px | 8px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Xsmall, style=Primary, state=Default, type=White | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #FFFFFF | #1C3FCA | — |
+| size=Xsmall, style=Primary, state=Default, type=White | 99px × 28px | 0px 8px 0px 8px | 2px | 8px | 12px | #FFFFFF | #1C3FCA | — |
 | size=Xsmall, style=Primary, state=Disabled, type=Default | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #00815A | #F3F6FD | — |
 | size=Xsmall, style=Primary, state=Disabled, type=Gradient | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | — | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Disabled, type=Icon | 28px × 28px | 0px 8px 0px 8px | 0px | 8px | 18px | #00815A | #FFFFFF | — |
-| size=Xsmall, style=Primary, state=Disabled, type=White | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #FFFFFF | #9CB4F7 | — |
+| size=Xsmall, style=Primary, state=Disabled, type=White | 99px × 28px | 0px 8px 0px 8px | 2px | 8px | 12px | #FFFFFF | #9CB4F7 | — |
 | size=Xsmall, style=Primary, state=Focus, type=Default | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #1C3FCA | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Focus, type=Gradient | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | — | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Focus, type=Icon | 28px × 28px | 0px 8px 0px 8px | 0px | 8px | 18px | #1C3FCA | #FFFFFF | — |
-| size=Xsmall, style=Primary, state=Focus, type=White | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #FFFFFF | #1C3FCA | — |
+| size=Xsmall, style=Primary, state=Focus, type=White | 99px × 28px | 0px 8px 0px 8px | 2px | 8px | 12px | #FFFFFF | #1C3FCA | — |
 | size=Xsmall, style=Primary, state=Hover, type=Default | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #D61C53 | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Hover, type=Gradient | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | — | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Hover, type=Icon | 28px × 28px | 0px 8px 0px 8px | 0px | 8px | 18px | #D61C53 | #FFFFFF | — |
-| size=Xsmall, style=Primary, state=Hover, type=White | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #FFFFFF | #1C3FCA | — |
+| size=Xsmall, style=Primary, state=Hover, type=White | 99px × 28px | 0px 8px 0px 8px | 2px | 8px | 12px | #FFFFFF | #1C3FCA | — |
 | size=Xsmall, style=Primary, state=Pressed, type=Default | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #00815A | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Pressed, type=Gradient | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | — | #FFFFFF | — |
 | size=Xsmall, style=Primary, state=Pressed, type=Icon | 28px × 28px | 0px 8px 0px 8px | 0px | 8px | 18px | #00815A | #FFFFFF | — |
-| size=Xsmall, style=Primary, state=Pressed, type=White | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #FFFFFF | #1C3FCA | — |
+| size=Xsmall, style=Primary, state=Pressed, type=White | 99px × 28px | 0px 8px 0px 8px | 2px | 8px | 12px | #FFFFFF | #1C3FCA | — |
 | size=Xsmall, style=Secondary, state=Default, type=Default | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #00815A | #1C3FCA | #1C3FCA |
 | size=Xsmall, style=Secondary, state=Default, type=Gradient | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px | #00815A | — | — |
 | size=Xsmall, style=Secondary, state=Default, type=Icon | 28px × 28px | 0px 8px 0px 8px | 0px | 8px | 18px | #00815A | #FFFFFF | #1C3FCA |
@@ -406,49 +406,8 @@ UIButton2()
 
 ## Figma Changelog & Diff Status
 
-> [!IMPORTANT]
-> **38 change(s) detected** in the latest Figma sync (2026-11-27T10:36:14.553Z).
-
-### Changes in latest sync
-
-- Property added: `leadingIcon` (BOOLEAN)
-- Property added: `label` (TEXT)
-- Property added: `trailingIcon` (BOOLEAN)
-- Property added: `size` (VARIANT)
-- Property added: `style` (VARIANT)
-- Property added: `state` (VARIANT)
-- Property added: `type` (VARIANT)
-- Base Width × Height: `150px × 48px` → `154px × 48px`
-- Base Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`
-- Base Gap: `4px` → `0px`
-- Base Font size: `14px` → `18px`
-- Base Background: `—` → `#C7B9FF`
-- Base Border color: `—` → `#FFFFFF`
-- Variant added: `size=Large, style=Primary, state=Default, type=Default`
-- Variant added: `size=Large, style=Primary, state=Focus, type=Default`
-- Variant `size=Large, style=Primary, state=Default, type=Gradient` — Width × Height: `150px × 48px` → `194px × 72px`
-- Variant `size=Large, style=Primary, state=Default, type=Gradient` — Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`
-- Variant `size=Large, style=Primary, state=Default, type=Gradient` — Gap: `4px` → `0px`
-- Variant `size=Large, style=Primary, state=Default, type=Gradient` — Font size: `14px` → `18px`
-- Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Width × Height: `150px × 48px` → `154px × 48px`
-- Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Gap: `4px` → `0px`
-- Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Font size: `14px` → `18px`
-- Variant `size=Large, style=Primary, state=Default, type=White` — Width × Height: `150px × 48px` → `154px × 48px`
-- Variant `size=Large, style=Primary, state=Default, type=White` — Gap: `4px` → `0px`
-- Variant `size=Large, style=Primary, state=Default, type=White` — Font size: `14px` → `18px`
-- Variant `size=Large, style=Primary, state=Focus, type=White` — Width × Height: `150px × 48px` → `154px × 48px`
-- Variant `size=Large, style=Primary, state=Focus, type=White` — Gap: `4px` → `0px`
-- Variant `size=Large, style=Primary, state=Focus, type=White` — Font size: `14px` → `18px`
-- Variant `size=Medium, style=Primary, state=Default, type=White` — Width × Height: `118px × 230px` → `131px × 40px`
-- Variant `size=Medium, style=Primary, state=Default, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`
-- Variant `size=Medium, style=Primary, state=Default, type=White` — Gap: `12px` → `0px`
-- Variant `size=Medium, style=Primary, state=Default, type=White` — Corner radius: `0px` → `12px`
-- Variant `size=Medium, style=Primary, state=Default, type=White` — Font size: `14px` → `16px`
-- Variant `size=Medium, style=Primary, state=Focus, type=White` — Width × Height: `117px × 230px` → `131px × 40px`
-- Variant `size=Medium, style=Primary, state=Focus, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`
-- Variant `size=Medium, style=Primary, state=Focus, type=White` — Gap: `12px` → `0px`
-- Variant `size=Medium, style=Primary, state=Focus, type=White` — Corner radius: `0px` → `12px`
-- Variant `size=Medium, style=Primary, state=Focus, type=White` — Font size: `14px` → `16px`
+> [!NOTE]
+> **Nothing to change** — first Figma sync captured the baseline snapshot (2026-11-30T08:30:44.293Z).
 
 ## Code files
 

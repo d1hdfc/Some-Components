@@ -4,6 +4,41 @@
     "baselineAt": "2026-11-09T07:52:17.559Z",
     "history": [
       {
+        "at": "2026-11-30T08:30:43.943Z",
+        "changes": [
+          "Variant `size=Large, style=Primary, state=Focus, type=Default` — Width × Height: `195px × 72px` → `195px × 48px`",
+          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Width × Height: `194px × 72px` → `195px × 48px`",
+          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Width × Height: `154px × 48px` → `195px × 48px`",
+          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`",
+          "Variant `size=Large, style=Primary, state=Default, type=White` — Width × Height: `154px × 48px` → `195px × 48px`",
+          "Variant `size=Large, style=Primary, state=Default, type=White` — Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`",
+          "Variant `size=Large, style=Primary, state=Focus, type=White` — Width × Height: `154px × 48px` → `195px × 48px`",
+          "Variant `size=Large, style=Primary, state=Focus, type=White` — Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`",
+          "Variant `size=Medium, style=Primary, state=Default, type=White` — Width × Height: `131px × 40px` → `132px × 40px`",
+          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Width × Height: `131px × 40px` → `132px × 40px`",
+          "Variant `size=Medium, style=Primary, state=Hover, type=White` — Width × Height: `131px × 40px` → `132px × 40px`",
+          "Variant `size=Medium, style=Primary, state=Pressed, type=White` — Width × Height: `131px × 40px` → `132px × 40px`",
+          "Variant `size=Medium, style=Primary, state=Disabled, type=White` — Width × Height: `131px × 40px` → `132px × 40px`",
+          "Variant `size=Small, style=Primary, state=Default, type=White` — Width × Height: `117px × 36px` → `118px × 36px`",
+          "Variant `size=Small, style=Primary, state=Focus, type=White` — Width × Height: `117px × 36px` → `118px × 36px`",
+          "Variant `size=Small, style=Primary, state=Hover, type=White` — Width × Height: `117px × 36px` → `118px × 36px`",
+          "Variant `size=Small, style=Primary, state=Pressed, type=White` — Width × Height: `117px × 36px` → `118px × 36px`",
+          "Variant `size=Small, style=Primary, state=Disabled, type=White` — Width × Height: `117px × 36px` → `118px × 36px`",
+          "Variant `size=Xsmall, style=Primary, state=Default, type=White` — Width × Height: `95px × 28px` → `99px × 28px`",
+          "Variant `size=Xsmall, style=Primary, state=Default, type=White` — Gap: `0px` → `2px`",
+          "Variant `size=Xsmall, style=Primary, state=Focus, type=White` — Width × Height: `95px × 28px` → `99px × 28px`",
+          "Variant `size=Xsmall, style=Primary, state=Focus, type=White` — Gap: `0px` → `2px`",
+          "Variant `size=Xsmall, style=Primary, state=Hover, type=White` — Width × Height: `95px × 28px` → `99px × 28px`",
+          "Variant `size=Xsmall, style=Primary, state=Hover, type=White` — Gap: `0px` → `2px`",
+          "Variant `size=Xsmall, style=Primary, state=Pressed, type=White` — Width × Height: `95px × 28px` → `99px × 28px`",
+          "Variant `size=Xsmall, style=Primary, state=Pressed, type=White` — Gap: `0px` → `2px`",
+          "Variant `size=Xsmall, style=Primary, state=Disabled, type=White` — Width × Height: `95px × 28px` → `99px × 28px`",
+          "Variant `size=Xsmall, style=Primary, state=Disabled, type=White` — Gap: `0px` → `2px`",
+          "Variant `size=Large, style=Primary, state=Hover, type=Gradient` — Width × Height: `154px × 48px` → `194px × 48px`",
+          "Variant `size=Large, style=Primary, state=Hover, type=Gradient` — Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`"
+        ]
+      },
+      {
         "at": "2026-11-27T10:36:14.411Z",
         "changes": [
           "Variant `size=Large, style=Primary, state=Focus, type=Default` — Width × Height: `155px × 49px` → `195px × 72px`",
@@ -529,144 +564,6 @@
           "Variant `size=Xsmall, style=Secondary, state=Focus, type=Default` — Background: `#00815A` → `#B65805`",
           "Variant `size=Xsmall, style=Secondary, state=Hover, type=Default` — Background: `#00815A` → `#D61C53`"
         ]
-      },
-      {
-        "at": "2026-11-17T08:32:42.024Z",
-        "changes": [
-          "Base Text color: `#FFFFFF` → `#1C3FCA`",
-          "Base Border color: `#FFFFFF` → `—`",
-          "Variant `size=Large, style=Primary, state=Default, type=Default` — Text color: `#FFFFFF` → `#1C3FCA`",
-          "Variant `size=Large, style=Primary, state=Default, type=Default` — Border color: `#FFFFFF` → `—`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Default` — Width × Height: `195px × 72px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Default` — Padding: `0px 40px 0px 40px` → `0px 20px 0px 20px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Default` — Background: `#C7B9FF` → `#1C3FCA`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Default` — Border color: `#FFFFFF` → `—`",
-          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Default, type=White` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Default, type=White` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=White` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=White` — Gap: `4px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Width × Height: `124px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Width × Height: `124px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=White` — Width × Height: `124px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=White` — Width × Height: `124px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=White` — Width × Height: `124px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Small, style=Primary, state=Default, type=White` — Width × Height: `110px × 174px` → `117px × 36px`",
-          "Variant `size=Small, style=Primary, state=Default, type=White` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
-          "Variant `size=Small, style=Primary, state=Default, type=White` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Default, type=White` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=White` — Width × Height: `110px × 174px` → `117px × 36px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=White` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=White` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=White` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=White` — Width × Height: `110px × 174px` → `117px × 36px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=White` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=White` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=White` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=White` — Width × Height: `110px × 174px` → `117px × 36px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=White` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=White` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=White` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=White` — Width × Height: `110px × 174px` → `117px × 36px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=White` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=White` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=White` — Corner radius: `0px` → `8px`",
-          "Variant `size=Xsmall, style=Primary, state=Default, type=White` — Width × Height: `99px × 28px` → `95px × 28px`",
-          "Variant `size=Xsmall, style=Primary, state=Default, type=White` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Focus, type=White` — Width × Height: `99px × 28px` → `95px × 28px`",
-          "Variant `size=Xsmall, style=Primary, state=Focus, type=White` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Hover, type=White` — Width × Height: `99px × 28px` → `95px × 28px`",
-          "Variant `size=Xsmall, style=Primary, state=Hover, type=White` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Pressed, type=White` — Width × Height: `99px × 28px` → `95px × 28px`",
-          "Variant `size=Xsmall, style=Primary, state=Pressed, type=White` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Disabled, type=White` — Width × Height: `99px × 28px` → `95px × 28px`",
-          "Variant `size=Xsmall, style=Primary, state=Disabled, type=White` — Gap: `2px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Hover, type=Gradient` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Hover, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Pressed, type=Gradient` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Pressed, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Pressed, type=White` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Pressed, type=White` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Disabled, type=Gradient` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Disabled, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Disabled, type=White` — Width × Height: `163px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Disabled, type=White` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Default, type=Icon` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Icon` — Gap: `4px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=Icon` — Width × Height: `230px × 230px` → `40px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=Icon` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=Icon` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=Icon` — Font size: `16px` → `18px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=Icon` — Width × Height: `230px × 230px` → `40px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=Icon` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=Icon` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=Icon` — Font size: `16px` → `18px`",
-          "Variant `size=Small, style=Primary, state=Default, type=Icon` — Width × Height: `174px × 174px` → `36px × 36px`",
-          "Variant `size=Small, style=Primary, state=Default, type=Icon` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Default, type=Icon` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Default, type=Icon` — Font size: `14px` → `18px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=Icon` — Width × Height: `174px × 174px` → `36px × 36px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=Icon` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=Icon` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Focus, type=Icon` — Font size: `14px` → `18px`",
-          "Variant `size=Xsmall, style=Primary, state=Default, type=Icon` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Default, type=Icon` — Font size: `12px` → `18px`",
-          "Variant `size=Xsmall, style=Primary, state=Focus, type=Icon` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Focus, type=Icon` — Font size: `12px` → `18px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=Icon` — Width × Height: `230px × 230px` → `40px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=Icon` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=Icon` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Hover, type=Icon` — Font size: `16px` → `18px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=Icon` — Width × Height: `174px × 174px` → `36px × 36px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=Icon` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=Icon` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Hover, type=Icon` — Font size: `14px` → `18px`",
-          "Variant `size=Xsmall, style=Primary, state=Hover, type=Icon` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Hover, type=Icon` — Font size: `12px` → `18px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=Icon` — Width × Height: `230px × 230px` → `40px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=Icon` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=Icon` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Pressed, type=Icon` — Font size: `16px` → `18px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=Icon` — Width × Height: `174px × 174px` → `36px × 36px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=Icon` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=Icon` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Pressed, type=Icon` — Font size: `14px` → `18px`",
-          "Variant `size=Xsmall, style=Primary, state=Pressed, type=Icon` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Pressed, type=Icon` — Font size: `12px` → `18px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=Icon` — Width × Height: `230px × 230px` → `40px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=Icon` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=Icon` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Disabled, type=Icon` — Font size: `16px` → `18px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=Icon` — Width × Height: `174px × 174px` → `36px × 36px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=Icon` — Gap: `8px` → `0px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=Icon` — Corner radius: `0px` → `8px`",
-          "Variant `size=Small, style=Primary, state=Disabled, type=Icon` — Font size: `14px` → `18px`",
-          "Variant `size=Xsmall, style=Primary, state=Disabled, type=Icon` — Gap: `2px` → `0px`",
-          "Variant `size=Xsmall, style=Primary, state=Disabled, type=Icon` — Font size: `12px` → `18px`",
-          "Variant `size=Large, style=Primary, state=Hover, type=Icon` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Pressed, type=Icon` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Disabled, type=Icon` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Secondary, state=Default, type=Icon` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Secondary, state=Focus, type=Icon` — Gap: `4px` → `0px`"
-        ]
       }
     ],
     "snapshot": {
@@ -756,7 +653,7 @@
           "border": "#FFFFFF"
         },
         "size=Large, style=Primary, state=Focus, type=Default": {
-          "size": "195px × 72px",
+          "size": "195px × 48px",
           "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
@@ -767,7 +664,7 @@
           "border": "#FFFFFF"
         },
         "size=Large, style=Primary, state=Default, type=Gradient": {
-          "size": "194px × 72px",
+          "size": "195px × 48px",
           "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
@@ -778,8 +675,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Focus, type=Gradient": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "195px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -789,8 +686,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Default, type=White": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "195px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -800,8 +697,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Focus, type=White": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "195px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -811,7 +708,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Default, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -822,7 +719,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Focus, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -833,7 +730,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Hover, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -844,7 +741,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Pressed, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -855,7 +752,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Disabled, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -866,7 +763,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Default, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -877,7 +774,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Focus, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -888,7 +785,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Hover, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -899,7 +796,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Pressed, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -910,7 +807,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Disabled, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -921,9 +818,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Default, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -932,9 +829,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Focus, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -943,9 +840,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Hover, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -954,9 +851,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Pressed, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -965,9 +862,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Disabled, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -976,8 +873,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Hover, type=Gradient": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "194px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -12109,9 +12006,48 @@
     }
   },
   "input-area": {
-    "status": "unchanged",
+    "status": "changed",
     "baselineAt": "2026-11-19T09:12:47.802Z",
-    "history": [],
+    "history": [
+      {
+        "at": "2026-11-27T11:09:28.407Z",
+        "changes": [
+          "Base Width × Height: `320px × 174px` → `344px × 36px`",
+          "Base Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
+          "Base Gap: `8px` → `0px`",
+          "Base Corner radius: `0px` → `8px`",
+          "Variant `states=Inactive, size=Small` — Width × Height: `320px × 174px` → `344px × 36px`",
+          "Variant `states=Inactive, size=Small` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
+          "Variant `states=Inactive, size=Small` — Gap: `8px` → `0px`",
+          "Variant `states=Inactive, size=Small` — Corner radius: `0px` → `8px`",
+          "Variant `states=Active, size=Small` — Width × Height: `320px × 174px` → `320px × 36px`",
+          "Variant `states=Active, size=Small` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
+          "Variant `states=Active, size=Small` — Gap: `8px` → `0px`",
+          "Variant `states=Active, size=Small` — Corner radius: `0px` → `8px`",
+          "Variant `states=Loading, size=Small` — Width × Height: `320px × 174px` → `320px × 36px`",
+          "Variant `states=Loading, size=Small` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`",
+          "Variant `states=Loading, size=Small` — Gap: `8px` → `0px`",
+          "Variant `states=Loading, size=Small` — Corner radius: `0px` → `8px`",
+          "Variant `states=Inactive, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`",
+          "Variant `states=Inactive, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
+          "Variant `states=Inactive, size=Medium` — Gap: `12px` → `0px`",
+          "Variant `states=Inactive, size=Medium` — Corner radius: `0px` → `12px`",
+          "Variant `states=Active, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`",
+          "Variant `states=Active, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
+          "Variant `states=Active, size=Medium` — Gap: `12px` → `0px`",
+          "Variant `states=Active, size=Medium` — Corner radius: `0px` → `12px`",
+          "Variant `states=Loading, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`",
+          "Variant `states=Loading, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
+          "Variant `states=Loading, size=Medium` — Gap: `12px` → `0px`",
+          "Variant `states=Loading, size=Medium` — Corner radius: `0px` → `12px`",
+          "Variant `states=Focus, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`",
+          "Variant `states=Focus, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
+          "Variant `states=Focus, size=Medium` — Gap: `12px` → `0px`",
+          "Variant `states=Focus, size=Medium` — Corner radius: `0px` → `12px`",
+          "Variant `states=Focus, size=Medium` — Font size: `14px` → `16px`"
+        ]
+      }
+    ],
     "snapshot": {
       "name": "Input-Area",
       "description": "",
@@ -12146,10 +12082,10 @@
         }
       },
       "base": {
-        "size": "320px × 174px",
-        "padding": "0px 0px 0px 0px",
-        "gap": "8px",
-        "radius": "0px",
+        "size": "344px × 36px",
+        "padding": "0px 12px 0px 12px",
+        "gap": "0px",
+        "radius": "8px",
         "fontSize": "14px",
         "lineHeight": null,
         "background": null,
@@ -12159,10 +12095,10 @@
       },
       "variants": {
         "states=Inactive, size=Small": {
-          "size": "320px × 174px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "8px",
-          "radius": "0px",
+          "size": "344px × 36px",
+          "padding": "0px 12px 0px 12px",
+          "gap": "0px",
+          "radius": "8px",
           "fontSize": "14px",
           "lineHeight": "18px",
           "background": null,
@@ -12170,10 +12106,10 @@
           "border": null
         },
         "states=Active, size=Small": {
-          "size": "320px × 174px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "8px",
-          "radius": "0px",
+          "size": "320px × 36px",
+          "padding": "0px 12px 0px 12px",
+          "gap": "0px",
+          "radius": "8px",
           "fontSize": "14px",
           "lineHeight": "18px",
           "background": null,
@@ -12181,10 +12117,10 @@
           "border": null
         },
         "states=Loading, size=Small": {
-          "size": "320px × 174px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "8px",
-          "radius": "0px",
+          "size": "320px × 36px",
+          "padding": "0px 12px 0px 12px",
+          "gap": "0px",
+          "radius": "8px",
           "fontSize": "14px",
           "lineHeight": "18px",
           "background": null,
@@ -12192,10 +12128,10 @@
           "border": null
         },
         "states=Inactive, size=Medium": {
-          "size": "360px × 230px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "12px",
-          "radius": "0px",
+          "size": "360px × 40px",
+          "padding": "0px 16px 0px 16px",
+          "gap": "0px",
+          "radius": "12px",
           "fontSize": "16px",
           "lineHeight": "24px",
           "background": null,
@@ -12203,10 +12139,10 @@
           "border": null
         },
         "states=Active, size=Medium": {
-          "size": "360px × 230px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "12px",
-          "radius": "0px",
+          "size": "360px × 40px",
+          "padding": "0px 16px 0px 16px",
+          "gap": "0px",
+          "radius": "12px",
           "fontSize": "16px",
           "lineHeight": "24px",
           "background": null,
@@ -12214,10 +12150,10 @@
           "border": null
         },
         "states=Loading, size=Medium": {
-          "size": "360px × 230px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "12px",
-          "radius": "0px",
+          "size": "360px × 40px",
+          "padding": "0px 16px 0px 16px",
+          "gap": "0px",
+          "radius": "12px",
           "fontSize": "16px",
           "lineHeight": "24px",
           "background": null,
@@ -12236,11 +12172,11 @@
           "border": null
         },
         "states=Focus, size=Medium": {
-          "size": "360px × 230px",
-          "padding": "0px 0px 0px 0px",
-          "gap": "12px",
-          "radius": "0px",
-          "fontSize": "14px",
+          "size": "360px × 40px",
+          "padding": "0px 16px 0px 16px",
+          "gap": "0px",
+          "radius": "12px",
+          "fontSize": "16px",
           "lineHeight": "24px",
           "background": null,
           "textColor": "#111111",
@@ -12338,53 +12274,9 @@
     }
   },
   "button-2": {
-    "status": "changed",
-    "baselineAt": "2026-11-26T07:11:20.401Z",
-    "history": [
-      {
-        "at": "2026-11-27T10:36:14.553Z",
-        "changes": [
-          "Property added: `leadingIcon` (BOOLEAN)",
-          "Property added: `label` (TEXT)",
-          "Property added: `trailingIcon` (BOOLEAN)",
-          "Property added: `size` (VARIANT)",
-          "Property added: `style` (VARIANT)",
-          "Property added: `state` (VARIANT)",
-          "Property added: `type` (VARIANT)",
-          "Base Width × Height: `150px × 48px` → `154px × 48px`",
-          "Base Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`",
-          "Base Gap: `4px` → `0px`",
-          "Base Font size: `14px` → `18px`",
-          "Base Background: `—` → `#C7B9FF`",
-          "Base Border color: `—` → `#FFFFFF`",
-          "Variant added: `size=Large, style=Primary, state=Default, type=Default`",
-          "Variant added: `size=Large, style=Primary, state=Focus, type=Default`",
-          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Width × Height: `150px × 48px` → `194px × 72px`",
-          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Padding: `0px 20px 0px 20px` → `0px 40px 0px 40px`",
-          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Default, type=Gradient` — Font size: `14px` → `18px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Width × Height: `150px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=Gradient` — Font size: `14px` → `18px`",
-          "Variant `size=Large, style=Primary, state=Default, type=White` — Width × Height: `150px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Default, type=White` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Default, type=White` — Font size: `14px` → `18px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=White` — Width × Height: `150px × 48px` → `154px × 48px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=White` — Gap: `4px` → `0px`",
-          "Variant `size=Large, style=Primary, state=Focus, type=White` — Font size: `14px` → `18px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Width × Height: `118px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Default, type=White` — Font size: `14px` → `16px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Width × Height: `117px × 230px` → `131px × 40px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Gap: `12px` → `0px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Corner radius: `0px` → `12px`",
-          "Variant `size=Medium, style=Primary, state=Focus, type=White` — Font size: `14px` → `16px`"
-        ]
-      }
-    ],
+    "status": "baseline",
+    "baselineAt": "2026-11-30T08:30:44.293Z",
+    "history": [],
     "snapshot": {
       "name": "Button 2",
       "description": "",
@@ -12472,7 +12364,7 @@
           "border": "#FFFFFF"
         },
         "size=Large, style=Primary, state=Focus, type=Default": {
-          "size": "195px × 72px",
+          "size": "195px × 48px",
           "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
@@ -12483,7 +12375,7 @@
           "border": "#FFFFFF"
         },
         "size=Large, style=Primary, state=Default, type=Gradient": {
-          "size": "194px × 72px",
+          "size": "195px × 48px",
           "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
@@ -12494,8 +12386,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Focus, type=Gradient": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "195px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -12505,8 +12397,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Default, type=White": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "195px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -12516,8 +12408,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Focus, type=White": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "195px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",
@@ -12527,7 +12419,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Default, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -12538,7 +12430,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Focus, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -12549,7 +12441,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Hover, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -12560,7 +12452,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Pressed, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -12571,7 +12463,7 @@
           "border": null
         },
         "size=Medium, style=Primary, state=Disabled, type=White": {
-          "size": "131px × 40px",
+          "size": "132px × 40px",
           "padding": "0px 16px 0px 16px",
           "gap": "0px",
           "radius": "12px",
@@ -12582,7 +12474,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Default, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -12593,7 +12485,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Focus, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -12604,7 +12496,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Hover, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -12615,7 +12507,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Pressed, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -12626,7 +12518,7 @@
           "border": null
         },
         "size=Small, style=Primary, state=Disabled, type=White": {
-          "size": "117px × 36px",
+          "size": "118px × 36px",
           "padding": "0px 12px 0px 12px",
           "gap": "0px",
           "radius": "8px",
@@ -12637,9 +12529,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Default, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -12648,9 +12540,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Focus, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -12659,9 +12551,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Hover, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -12670,9 +12562,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Pressed, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -12681,9 +12573,9 @@
           "border": null
         },
         "size=Xsmall, style=Primary, state=Disabled, type=White": {
-          "size": "95px × 28px",
+          "size": "99px × 28px",
           "padding": "0px 8px 0px 8px",
-          "gap": "0px",
+          "gap": "2px",
           "radius": "8px",
           "fontSize": "12px",
           "lineHeight": "16px",
@@ -12692,8 +12584,8 @@
           "border": null
         },
         "size=Large, style=Primary, state=Hover, type=Gradient": {
-          "size": "154px × 48px",
-          "padding": "0px 20px 0px 20px",
+          "size": "194px × 48px",
+          "padding": "0px 40px 0px 40px",
           "gap": "0px",
           "radius": "12px",
           "fontSize": "18px",

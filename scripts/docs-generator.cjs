@@ -306,8 +306,8 @@ function changelogSection(entry) {
 
 function generateFigmaMarkdown(node, entry) {
   const { toPascalCase, toKebabCase } = naming();
-  const pascalName = toPascalCase(node.name);
-  const kebabName = toKebabCase(node.name);
+  const kebabName = node.targetSlug ? toKebabCase(node.targetSlug) : toKebabCase(node.name);
+  const pascalName = toPascalCase(kebabName);
   const snap = buildSnapshot(node);
   const lines = [GENERATED_MARKER, FIGMA_SOURCE_MARKER, ''];
 
@@ -318,6 +318,7 @@ function generateFigmaMarkdown(node, entry) {
   lines.push('## Overview', '');
   lines.push('| Field | Value |', '| --- | --- |');
   lines.push(`| Figma name | ${md(node.name)} |`);
+  if (node.sourceFileName) lines.push(`| Figma file | ${md(node.sourceFileName)} |`);
   lines.push(`| Node ID | ${md(node.id)} |`);
   lines.push(`| Node type | ${md(node.type)} |`);
   lines.push(`| Figma page | ${md(node.pageName)} |`);
@@ -420,7 +421,7 @@ function generateFigmaMarkdown(node, entry) {
  */
 function writeComponentDocs(node) {
   if (!node || !node.name || String(node.name).includes('=')) return { result: null, changes: [] };
-  const kebabName = naming().toKebabCase(node.name);
+  const kebabName = node.targetSlug ? naming().toKebabCase(node.targetSlug) : naming().toKebabCase(node.name);
   const componentDir = path.join(getComponentsDir(), kebabName);
   if (!fs.existsSync(componentDir)) return { result: null, changes: [] };
 

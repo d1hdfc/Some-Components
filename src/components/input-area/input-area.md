@@ -5,7 +5,7 @@
 
 _No description set in Figma._
 
-> Last updated: 2026-11-25T07:06:10.457Z
+> Last updated: 2026-11-27T11:09:28.421Z
 
 ## Overview
 
@@ -27,12 +27,12 @@ _No description set in Figma._
 ## Installation
 
 ```bash
-npm install @d1hdfc/ui-components@main
+npm install @d1hdfc/Some-Components@main
 ```
 
 ```tsx
-import { InputArea } from '@d1hdfc/ui-components';
-import '@d1hdfc/ui-components/style.css';
+import { InputArea } from '@d1hdfc/Some-Components';
+import '@d1hdfc/Some-Components/style.css';
 
 <InputArea size="small">Label</InputArea>
 ```
@@ -54,17 +54,17 @@ UIInputArea()
 
 | Size | Width × Height | Padding (T R B L) | Gap | Radius | Font size |
 | --- | --- | --- | --- | --- | --- |
-| Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px |
-| Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 16px |
+| Small | 344px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px |
+| Medium | 360px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px |
 
 ## Base specs
 
 | Spec | Value |
 | --- | --- |
-| Width × Height | 320px × 174px |
-| Padding | 0px 0px 0px 0px |
-| Gap | 8px |
-| Corner radius | 0px |
+| Width × Height | 344px × 36px |
+| Padding | 0px 12px 0px 12px |
+| Gap | 0px |
+| Corner radius | 8px |
 | Font size | 14px |
 | Line height | — |
 | Background | — |
@@ -76,18 +76,18 @@ UIInputArea()
 
 | Variant | W × H | Padding | Gap | Radius | Font size | Background | Text | Border |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| states=Active, size=Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 16px | — | #111111 | — |
-| states=Active, size=Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #111111 | — |
+| states=Active, size=Medium | 360px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #111111 | — |
+| states=Active, size=Small | 320px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #111111 | — |
 | states=Disabled, size=Medium | 360px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #D9D9D9 | — |
 | states=Disabled, size=Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #D9D9D9 | — |
 | states=Error, size=Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 14px | — | #111111 | — |
 | states=Error, size=Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #111111 | — |
-| states=Focus, size=Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 14px | — | #111111 | — |
+| states=Focus, size=Medium | 360px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #111111 | — |
 | states=Focus, size=Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #111111 | — |
-| states=Inactive, size=Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 16px | — | #5C6172 | — |
-| states=Inactive, size=Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #444444 | — |
-| states=Loading, size=Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 16px | — | #444444 | — |
-| states=Loading, size=Small | 320px × 174px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #444444 | — |
+| states=Inactive, size=Medium | 360px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #5C6172 | — |
+| states=Inactive, size=Small | 344px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #444444 | — |
+| states=Loading, size=Medium | 360px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | — | #444444 | — |
+| states=Loading, size=Small | 320px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px | — | #444444 | — |
 | states=Read Only, size=Medium | 360px × 44px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #111111 | — |
 | states=Read Only, size=Small | 320px × 36px | 0px 0px 0px 0px | 8px | 0px | 14px | — | #111111 | — |
 | states=Success, size=Medium | 360px × 230px | 0px 0px 0px 0px | 12px | 0px | 14px | — | #111111 | — |
@@ -95,8 +95,44 @@ UIInputArea()
 
 ## Figma Changelog & Diff Status
 
-> [!TIP]
-> **Nothing changed** — the latest Figma sync matches the previous snapshot.
+> [!IMPORTANT]
+> **33 change(s) detected** in the latest Figma sync (2026-11-27T11:09:28.407Z).
+
+### Changes in latest sync
+
+- Base Width × Height: `320px × 174px` → `344px × 36px`
+- Base Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`
+- Base Gap: `8px` → `0px`
+- Base Corner radius: `0px` → `8px`
+- Variant `states=Inactive, size=Small` — Width × Height: `320px × 174px` → `344px × 36px`
+- Variant `states=Inactive, size=Small` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`
+- Variant `states=Inactive, size=Small` — Gap: `8px` → `0px`
+- Variant `states=Inactive, size=Small` — Corner radius: `0px` → `8px`
+- Variant `states=Active, size=Small` — Width × Height: `320px × 174px` → `320px × 36px`
+- Variant `states=Active, size=Small` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`
+- Variant `states=Active, size=Small` — Gap: `8px` → `0px`
+- Variant `states=Active, size=Small` — Corner radius: `0px` → `8px`
+- Variant `states=Loading, size=Small` — Width × Height: `320px × 174px` → `320px × 36px`
+- Variant `states=Loading, size=Small` — Padding: `0px 0px 0px 0px` → `0px 12px 0px 12px`
+- Variant `states=Loading, size=Small` — Gap: `8px` → `0px`
+- Variant `states=Loading, size=Small` — Corner radius: `0px` → `8px`
+- Variant `states=Inactive, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`
+- Variant `states=Inactive, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`
+- Variant `states=Inactive, size=Medium` — Gap: `12px` → `0px`
+- Variant `states=Inactive, size=Medium` — Corner radius: `0px` → `12px`
+- Variant `states=Active, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`
+- Variant `states=Active, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`
+- Variant `states=Active, size=Medium` — Gap: `12px` → `0px`
+- Variant `states=Active, size=Medium` — Corner radius: `0px` → `12px`
+- Variant `states=Loading, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`
+- Variant `states=Loading, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`
+- Variant `states=Loading, size=Medium` — Gap: `12px` → `0px`
+- Variant `states=Loading, size=Medium` — Corner radius: `0px` → `12px`
+- Variant `states=Focus, size=Medium` — Width × Height: `360px × 230px` → `360px × 40px`
+- Variant `states=Focus, size=Medium` — Padding: `0px 0px 0px 0px` → `0px 16px 0px 16px`
+- Variant `states=Focus, size=Medium` — Gap: `12px` → `0px`
+- Variant `states=Focus, size=Medium` — Corner radius: `0px` → `12px`
+- Variant `states=Focus, size=Medium` — Font size: `14px` → `16px`
 
 ## Code files
 

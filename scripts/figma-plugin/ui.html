@@ -377,6 +377,63 @@
       color: #fff;
     }
 
+    .action-pill--page {
+      background: #ede9fe;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+    }
+
+    .repo-config-details {
+      margin-bottom: 9px;
+      font-size: 11px;
+    }
+
+    .repo-config-details summary {
+      cursor: pointer;
+      color: #2546f0;
+      font-weight: 600;
+      user-select: none;
+      margin-bottom: 5px;
+    }
+
+    .repo-config-form {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 8px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .repo-config-field {
+      display: grid;
+      gap: 2px;
+    }
+
+    .repo-config-field label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .repo-config-field input {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 11px;
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      color: var(--text-primary);
+      background: #ffffff;
+    }
+
+    .repo-config-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
     .direction-tag {
       font-size: 10px;
       color: var(--text-secondary);
@@ -601,14 +658,35 @@
         <code id="figmaFileLabel">Detecting...</code>
       </div>
       <div class="repo-meta-row">
+        <span class="repo-meta-label">File Key:</span>
+        <code id="figmaFileKeyLabel">—</code>
+      </div>
+      <div class="repo-meta-row">
         <span class="repo-meta-label">GitHub Repo:</span>
         <code id="targetRepoLabel">d1hdfc/Some-Components</code>
       </div>
       <div class="repo-meta-row">
-        <span class="repo-meta-label">Sync Mode:</span>
-        <code>Targeted Diff + Confirmation</code>
+        <span class="repo-meta-label">Target Branch:</span>
+        <code id="targetBranchLabel">main</code>
       </div>
     </div>
+
+    <details class="repo-config-details" id="repoConfigDetails">
+      <summary>⚙️ Configure Target Repo / Branch for This Figma File</summary>
+      <div class="repo-config-form">
+        <div class="repo-config-field">
+          <label for="customRepoUrlInput">GitHub Repository URL (optional override)</label>
+          <input id="customRepoUrlInput" type="text" placeholder="https://github.com/d1hdfc/Some-Components.git" />
+        </div>
+        <div class="repo-config-field">
+          <label for="customBranchInput">Target Branch (e.g. main or sync/my-file)</label>
+          <input id="customBranchInput" type="text" placeholder="sync/my-figma-file" />
+        </div>
+        <div class="repo-config-actions">
+          <button id="saveRepoConfigBtn" type="button" class="btn btn-secondary" style="width: auto;">Save for File</button>
+        </div>
+      </div>
+    </details>
 
     <div id="syncStatusBanner" class="status-banner"></div>
 
@@ -680,7 +758,12 @@
     const reconnectBtn = document.getElementById('reconnectBtn');
     const syncStatusBanner = document.getElementById('syncStatusBanner');
     const figmaFileLabel = document.getElementById('figmaFileLabel');
+    const figmaFileKeyLabel = document.getElementById('figmaFileKeyLabel');
     const targetRepoLabel = document.getElementById('targetRepoLabel');
+    const targetBranchLabel = document.getElementById('targetBranchLabel');
+    const customRepoUrlInput = document.getElementById('customRepoUrlInput');
+    const customBranchInput = document.getElementById('customBranchInput');
+    const saveRepoConfigBtn = document.getElementById('saveRepoConfigBtn');
     const updatesListContainer = document.getElementById('updatesListContainer');
     const updatesCountBadge = document.getElementById('updatesCountBadge');
     const clearUpdatesBtn = document.getElementById('clearUpdatesBtn');
@@ -696,12 +779,17 @@
     let socket = null;
     let activeFileName = '';
     let activeFileKey = '';
+    let activeFileSlug = '';
+    let activeRepoUrl = '';
+    let activeBranch = 'main';
     let recentUpdates = [];
     let pendingSyncContext = {
       direction: null,
       pushToGithub: false,
       pendingChanges: [],
-      canvasPayload: null
+      canvasPayload: null,
+      branch: 'main',
+      repoName: ''
     };
 
     function log(msg) {
@@ -819,25 +907,93 @@
       renderUpdatesFeed();
     };
 
-    function updateRepoLabels(fileName, fileKey, repoName) {
+    function sanitizeSlugClient(str) {
+      return String(str || '')
+        .replace(/[\/\\&+|:,._\s]+/g, '-')
+        .replace(/[^a-zA-Z0-9-]/g, '')
+        .replace(/-+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase()
+        .slice(0, 44) || 'figma-file';
+    }
+
+    function updateRepoLabels(fileName, fileKey, repoName, branch, repoUrl, fileSlug) {
       if (fileName) {
         activeFileName = fileName;
         figmaFileLabel.textContent = fileName;
       }
       if (fileKey) {
         activeFileKey = fileKey;
+        figmaFileKeyLabel.textContent = fileKey.length > 22 ? `${fileKey.slice(0, 19)}…` : fileKey;
+        figmaFileKeyLabel.title = fileKey;
       }
+      if (fileSlug) {
+        activeFileSlug = fileSlug;
+      } else if (activeFileName && !activeFileSlug) {
+        activeFileSlug = sanitizeSlugClient(activeFileName);
+      }
+
+      const isPrimarySome = /some[\s-_]*components/i.test(activeFileName) || activeFileKey === 'NhsXzdYzA1O9TPQlRL3wC4';
+      const isPrimaryUi = /ui[\s-_]*components|foundations/i.test(activeFileName) || activeFileKey === 'CXxUbHl3oMzt9Bzv3SKv75';
+
       if (repoName) {
         targetRepoLabel.textContent = repoName;
-      } else if (/some[\s-_]*components/i.test(activeFileName) || activeFileKey === 'NhsXzdYzA1O9TPQlRL3wC4') {
+      } else if (isPrimarySome) {
         targetRepoLabel.textContent = 'd1hdfc/Some-Components';
+      } else if (isPrimaryUi) {
+        targetRepoLabel.textContent = 'd1hdfc/UI-Components';
+      } else if (activeFileName) {
+        targetRepoLabel.textContent = 'd1hdfc/Some-Components (Isolated)';
+      }
+
+      if (repoUrl) {
+        activeRepoUrl = repoUrl;
+        if (document.activeElement !== customRepoUrlInput) {
+          customRepoUrlInput.value = repoUrl;
+        }
+      }
+
+      if (branch) {
+        activeBranch = branch;
+      } else if (isPrimarySome || isPrimaryUi) {
+        activeBranch = 'main';
+      } else if (activeFileSlug) {
+        activeBranch = `sync/${activeFileSlug}`;
+      }
+      targetBranchLabel.textContent = activeBranch;
+      if (document.activeElement !== customBranchInput && !customBranchInput.value) {
+        customBranchInput.placeholder = activeBranch;
       }
     }
 
-    // Open Pre-Sync Confirmation Modal with "Yes" / "Cancel"
-    function openConfirmModal(direction, pendingChanges) {
+    saveRepoConfigBtn.onclick = () => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        setBanner('error', '❌ Connect to ws://localhost:3055 before saving file settings.');
+        return;
+      }
+      const nextRepoUrl = customRepoUrlInput.value.trim();
+      const nextBranch = customBranchInput.value.trim();
+      socket.send(JSON.stringify({
+        type: 'message',
+        channel: 'figma-sync',
+        message: {
+          event: 'SAVE_FILE_REPO_CONFIG',
+          fileKey: activeFileKey,
+          fileName: activeFileName,
+          fileSlug: activeFileSlug,
+          repoUrl: nextRepoUrl || undefined,
+          branch: nextBranch || undefined
+        }
+      }));
+      setBanner('success', `✅ Saved GitHub mapping for "${activeFileName || activeFileKey}"`);
+    };
+
+    // Open Pre-Sync Confirmation Modal with "Allow" / "Cancel"
+    function openConfirmModal(direction, pendingChanges, meta = {}) {
       pendingSyncContext.direction = direction;
       pendingSyncContext.pendingChanges = pendingChanges;
+      if (meta.branch) pendingSyncContext.branch = meta.branch;
+      if (meta.repoName) pendingSyncContext.repoName = meta.repoName;
 
       const dirTitle = direction === 'code-to-figma'
         ? 'Confirm Code ➔ Figma Sync'
@@ -846,10 +1002,13 @@
           : 'Confirm Figma ➔ Code Sync';
 
       confirmModalTitle.textContent = `${dirTitle} (${pendingChanges.length} change${pendingChanges.length === 1 ? '' : 's'})`;
-      confirmModalSubtitle.textContent = 'Review the detected changes below. Click "Allow" to apply only these changes:';
+      const branchHint = direction === 'figma-to-github'
+        ? ` Target: ${meta.repoName || targetRepoLabel.textContent} (${meta.branch || activeBranch}).`
+        : '';
+      confirmModalSubtitle.textContent = `File: "${activeFileName || 'Figma File'}".${branchHint} Click "Allow" to apply only selected changes:`;
       confirmYesBtn.textContent = `✓ Allow (${pendingChanges.length})`;
 
-      confirmModalList.innerHTML = pendingChanges.map((item, idx) => {
+      confirmModalList.innerHTML = pendingChanges.map((item) => {
         const action = (item.action || 'update').toLowerCase();
         const pillClass = action === 'add'
           ? 'action-pill--add'
@@ -857,6 +1016,8 @@
             ? 'action-pill--delete'
             : 'action-pill--update';
         const pillLabel = action === 'add' ? '+ ADD' : action === 'delete' ? '- DELETE' : '~ UPDATE';
+        const isFigmaPage = item.itemType === 'figma-page';
+        const typeTag = isFigmaPage ? '<span class="action-pill action-pill--page">FIGMA PAGE</span>' : '';
         const filesHtml = (Array.isArray(item.files) ? item.files : [])
           .slice(0, 4)
           .map((f) => `<span class="file-chip">${escapeHtml(f.split('/').pop() || f)}</span>`)
@@ -868,6 +1029,7 @@
             <div class="diff-item-content">
               <div class="diff-item-header">
                 <span class="action-pill ${pillClass}">${pillLabel}</span>
+                ${typeTag}
                 <span class="diff-item-title">${escapeHtml(item.title || item.componentName || item.slug)}</span>
               </div>
               <div class="diff-item-summary">${escapeHtml(item.summary)}</div>
@@ -918,6 +1080,11 @@
         message: {
           event: 'CONFIRM_SYNC_EXECUTION',
           direction,
+          fileKey: activeFileKey,
+          fileName: activeFileName,
+          fileSlug: activeFileSlug,
+          targetRepoUrl: customRepoUrlInput.value.trim() || undefined,
+          targetBranch: customBranchInput.value.trim() || undefined,
           pushToGithub: direction === 'figma-to-github',
           confirmedSlugs,
           pendingChanges: pendingSyncContext.pendingChanges,
@@ -983,8 +1150,31 @@
             if (data.type === 'broadcast' && data.message) {
               const payload = data.message;
 
-              if (payload.repoName) {
-                updateRepoLabels(payload.fileName, payload.fileKey, payload.repoName);
+              if (payload.repoName || payload.branch) {
+                if (!payload.fileKey || !activeFileKey || payload.fileKey === activeFileKey) {
+                  updateRepoLabels(
+                    payload.fileName,
+                    payload.fileKey,
+                    payload.repoName,
+                    payload.branch,
+                    payload.repoUrl,
+                    payload.fileSlug
+                  );
+                }
+              }
+
+              if (payload.event === 'FILE_REPO_CONFIG_SAVED') {
+                if (!payload.fileKey || payload.fileKey === activeFileKey) {
+                  updateRepoLabels(
+                    payload.fileName,
+                    payload.fileKey,
+                    payload.repoName,
+                    payload.branch,
+                    payload.repoUrl,
+                    payload.fileSlug
+                  );
+                }
+                return;
               }
 
               // Portal requested a canvas diff scan
@@ -999,17 +1189,23 @@
                 return;
               }
 
-              // Pre-Sync Diff Result -> Open "Yes" / "Cancel" Confirmation Modal
+              // Pre-Sync Diff Result -> Open "Allow" / "Cancel" Confirmation Modal
               if (payload.event === 'PRE_SYNC_DIFF_RESULT') {
+                if (payload.fileKey && activeFileKey && payload.fileKey !== activeFileKey) {
+                  return;
+                }
                 resetActionButtons();
                 const changes = Array.isArray(payload.pendingChanges) ? payload.pendingChanges : [];
                 if (changes.length === 0) {
                   setBanner('success', '✓ Everything is already in sync — no changes detected.');
-                  log('Scan complete: 0 changes detected (all components & tokens are in sync).');
+                  log('Scan complete: 0 changes detected (all components, pages & tokens are in sync).');
                   return;
                 }
                 setBanner(null, '');
-                openConfirmModal(payload.direction || pendingSyncContext.direction || 'figma-to-code', changes);
+                openConfirmModal(payload.direction || pendingSyncContext.direction || 'figma-to-code', changes, {
+                  branch: payload.branch,
+                  repoName: payload.repoName
+                });
                 return;
               }
 
@@ -1121,11 +1317,23 @@
       if (msg.type === 'LOG') {
         log(msg.message);
       } else if (msg.type === 'FILE_INFO') {
-        updateRepoLabels(msg.fileName, msg.fileKey, null);
+        updateRepoLabels(msg.fileName, msg.fileKey, null, null, null, msg.fileSlug);
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({
+            type: 'message',
+            channel: 'figma-sync',
+            message: {
+              event: 'PLUGIN_FILE_HELLO',
+              fileKey: msg.fileKey,
+              fileName: msg.fileName,
+              fileSlug: msg.fileSlug
+            }
+          }));
+        }
       } else if (msg.type === 'CANVAS_ACTION_SUMMARY' && msg.item) {
         addUpdatesToSummaryFeed([msg.item]);
       } else if (msg.type === 'PRE_SYNC_FIGMA_PAYLOAD') {
-        updateRepoLabels(msg.payload?.fileName, msg.payload?.fileKey, null);
+        updateRepoLabels(msg.payload?.fileName, msg.payload?.fileKey, null, null, null, msg.payload?.fileSlug);
         pendingSyncContext.canvasPayload = msg.payload;
         if (!socket || socket.readyState !== WebSocket.OPEN) {
           resetActionButtons();
@@ -1138,11 +1346,13 @@
           message: {
             event: 'PRE_SYNC_CHECK',
             direction: msg.payload?.direction || pendingSyncContext.direction || 'figma-to-code',
+            targetRepoUrl: customRepoUrlInput.value.trim() || undefined,
+            targetBranch: customBranchInput.value.trim() || undefined,
             ...msg.payload
           }
         }));
       } else if (msg.type === 'FIGMA_LIVE_SYNC_PAYLOAD') {
-        updateRepoLabels(msg.payload?.fileName, msg.payload?.fileKey, null);
+        updateRepoLabels(msg.payload?.fileName, msg.payload?.fileKey, null, null, null, msg.payload?.fileSlug);
         if (!socket || socket.readyState !== WebSocket.OPEN) {
           resetActionButtons();
           setBanner('error', '❌ Cannot sync: local sync server ws://localhost:3055 is disconnected.');
@@ -1153,6 +1363,8 @@
           channel: 'figma-sync',
           message: {
             event: msg.payload?.pushToGithub ? 'FIGMA_TO_GITHUB_SYNC' : 'FIGMA_LIVE_SYNC_PAYLOAD',
+            targetRepoUrl: customRepoUrlInput.value.trim() || undefined,
+            targetBranch: customBranchInput.value.trim() || undefined,
             ...msg.payload
           }
         }));

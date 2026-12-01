@@ -7,13 +7,15 @@ import { InstallationAndTokenPage } from './pages/InstallationAndTokenPage/Insta
 import { LatestUpdatedCodePage } from './pages/LatestUpdatedCodePage/LatestUpdatedCodePage';
 import { SidebarPage } from './pages/SidebarPage/SidebarPage';
 import { ComponentDocTemplate } from './shared/ComponentDocTemplate';
-import { componentDocumentation } from './shared/componentRegistry';
+import { FigmaScreenPageTemplate } from './shared/FigmaScreenPageTemplate';
+import { componentDocumentation, syncedFigmaPages } from './shared/componentRegistry';
 import { SyncConfirmModal } from './shared/SyncConfirmModal';
 import { SyncToast } from './shared/SyncToast';
 import { useSyncWebSocket } from './hooks/useSyncWebSocket';
 
 const componentPageModules = import.meta.glob<{
   componentSlug?: string;
+  figmaPageSlug?: string;
   default?: ComponentType;
 }>('./pages/*Page/*Page.tsx', { eager: true });
 
@@ -23,6 +25,14 @@ const componentPages = new Map(
       Boolean(mod.componentSlug && mod.default)
     )
     .map(({ componentSlug, default: Page }) => [componentSlug, Page])
+);
+
+const figmaScreenPages = new Map(
+  Object.values(componentPageModules)
+    .filter((mod): mod is { figmaPageSlug: string; default: ComponentType } =>
+      Boolean(mod.figmaPageSlug && mod.default)
+    )
+    .map(({ figmaPageSlug, default: Page }) => [figmaPageSlug, Page])
 );
 
 export default function App() {
@@ -88,6 +98,13 @@ export default function App() {
       return matchedComponent.routeSlug;
     }
 
+    const matchedFigmaPage = syncedFigmaPages.find(
+      (fp) => rawHash === fp.slug.toLowerCase()
+    );
+    if (matchedFigmaPage) {
+      return matchedFigmaPage.slug;
+    }
+
     return 'dashboard';
   };
 
@@ -110,7 +127,8 @@ export default function App() {
           (component) =>
             rawHash === component.slug.toLowerCase() ||
             rawHash === component.routeSlug.toLowerCase()
-        );
+        ) ||
+        syncedFigmaPages.some((fp) => rawHash === fp.slug.toLowerCase());
 
       // Allow in-page section anchor links (e.g. #playground, #figma-matrix, #api) to scroll within the active page
       if (!isKnownRouteHash && document.getElementById(rawHash)) {
@@ -140,6 +158,19 @@ export default function App() {
 
   const DedicatedComponentPage = genericComponent
     ? componentPages.get(genericComponent.slug)
+    : undefined;
+
+  const matchedFigmaPage =
+    !isDashboardPage &&
+      !isLatestUpdatedCodePage &&
+      !isInstallationAndTokenPage &&
+      !isButtonPage &&
+      !genericComponent
+      ? syncedFigmaPages.find((fp) => fp.slug === currentPage)
+      : undefined;
+
+  const DedicatedFigmaScreenPage = matchedFigmaPage
+    ? figmaScreenPages.get(matchedFigmaPage.slug)
     : undefined;
 
   return (
@@ -180,6 +211,12 @@ export default function App() {
             <DedicatedComponentPage />
           ) : (
             <ComponentDocTemplate component={genericComponent} />
+          )
+        ) : matchedFigmaPage ? (
+          DedicatedFigmaScreenPage ? (
+            <DedicatedFigmaScreenPage />
+          ) : (
+            <FigmaScreenPageTemplate page={matchedFigmaPage} />
           )
         ) : (
           <DashboardPage

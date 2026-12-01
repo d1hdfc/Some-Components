@@ -21,7 +21,46 @@ let lastVariablesHash = '';
 let lastSelectionHash = '';
 let lastPageComponentsHash = '';
 let allPagesLoaded = false;
-const knownCanvasComponents = new Map();
+const knownCanvasComponentsByFile = new Map();
+
+function getKnownCanvasMap(fileKey) {
+  const key = String(fileKey || 'default');
+  let map = knownCanvasComponentsByFile.get(key);
+  if (!map) {
+    map = new Map();
+    knownCanvasComponentsByFile.set(key, map);
+  }
+  return map;
+}
+
+function sanitizeFileSlug(name) {
+  const slug = String(name || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\/\\&+|:,._\s]+/g, '-')
+    .replace(/[^a-zA-Z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase()
+    .slice(0, 44)
+    .replace(/-+$/, '');
+  return slug || 'figma-file';
+}
+
+function getFileMetadata() {
+  const fileName = String(figma.root?.name || 'Untitled Figma File').trim() || 'Untitled Figma File';
+  const fileSlug = sanitizeFileSlug(fileName);
+  const rawKey = typeof figma.fileKey === 'string' && figma.fileKey.trim() ? figma.fileKey.trim() : null;
+  const fileKey = rawKey || `local:${fileSlug}`;
+  return {
+    fileKey,
+    rawFileKey: rawKey,
+    fileName,
+    fileSlug,
+    currentPageName: figma.currentPage?.name || 'Page 1',
+    pageCount: Array.isArray(figma.root?.children) ? figma.root.children.length : 0
+  };
+}
 
 function isIgnoredPageName(name) {
   const trimmed = String(name || '').trim();
@@ -282,7 +321,46 @@ async function extractFigmaVariablesPayload() {
     log(`⚠ Could not read local variables: ${e.message}`);
   }
 
-  return { tokenMap, rawVariables, rawCollections };
+  const localStyles = { paints: [], texts: [] };
+  try {
+    if (typeof figma.getLocalPaintStylesAsync === 'function') {
+      const paintStyles = await figma.getLocalPaintStylesAsync();
+      for (const ps of paintStyles) {
+        const solid = extractFirstSolidColor(ps.paints);
+        if (solid) {
+          localStyles.paints.push({
+            id: ps.id,
+            name: ps.name,
+            tokenKey: toKebabTokenName(ps.name),
+            hex: solid.hex
+          });
+        }
+      }
+    }
+    if (typeof figma.getLocalTextStylesAsync === 'function') {
+      const textStyles = await figma.getLocalTextStylesAsync();
+      for (const ts of textStyles) {
+        localStyles.texts.push({
+          id: ts.id,
+          name: ts.name,
+          tokenKey: toKebabTokenName(ts.name),
+          fontSize: typeof ts.fontSize === 'number' ? Math.round(ts.fontSize) : null,
+          fontFamily: ts.fontName?.family || 'Inter',
+          fontStyle: ts.fontName?.style || 'Regular'
+        });
+      }
+    }
+  } catch (e) {
+    log(`⚠ Could not read local styles: ${e.message}`);
+  }
+
+  return {
+    tokenMap,
+    rawVariables,
+    rawCollections,
+    localStyles,
+    hasLocalVariables: rawVariables.length > 0
+  };
 }
 
 // ── Figma ➔ Code: Serialize Component / Selection Nodes ─────
@@ -405,9 +483,88 @@ function serializeComponentNode(node, pageName, selectedIds = new Set()) {
   };
 }
 
+function serializeTopLevelFrameNode(frame, pageName, selectedIds = new Set()) {
+  const textNodes = findAllTextChildren(frame);
+  const textSnippets = [];
+  for (const t of textNodes) {
+    const chars = String(t.characters || '').replace(/\s+/g, ' ').trim();
+    if (chars && !textSnippets.includes(chars)) {
+      textSnippets.push(chars.slice(0, 90));
+      if (textSnippets.length >= 8) break;
+    }
+  }
+  const primaryText = textNodes[0] || null;
+  const childCount = ('children' in frame && Array.isArray(frame.children)) ? frame.children.length : 0;
+
+  return {
+    id: frame.id,
+    name: frame.name,
+    type: frame.type,
+    isSelected: selectedIds.has(frame.id),
+    pageName,
+    width: Math.round(frame.width || 0),
+    height: Math.round(frame.height || 0),
+    layoutMode: 'layoutMode' in frame ? frame.layoutMode : 'NONE',
+    cornerRadius: ('cornerRadius' in frame && typeof frame.cornerRadius === 'number') ? Math.round(frame.cornerRadius) : 0,
+    paddingLeft: 'paddingLeft' in frame ? Math.round(frame.paddingLeft) : 0,
+    paddingRight: 'paddingRight' in frame ? Math.round(frame.paddingRight) : 0,
+    paddingTop: 'paddingTop' in frame ? Math.round(frame.paddingTop) : 0,
+    paddingBottom: 'paddingBottom' in frame ? Math.round(frame.paddingBottom) : 0,
+    itemSpacing: 'itemSpacing' in frame ? Math.round(frame.itemSpacing) : 0,
+    fontSize: (primaryText && typeof primaryText.fontSize === 'number') ? Math.round(primaryText.fontSize) : null,
+    backgroundColor: ('fills' in frame) ? extractFirstSolidColor(frame.fills) : null,
+    textColor: (primaryText && 'fills' in primaryText) ? extractFirstSolidColor(primaryText.fills) : null,
+    borderColor: ('strokes' in frame) ? extractFirstSolidColor(frame.strokes) : null,
+    childCount,
+    textSnippets
+  };
+}
+
+function serializePageStructure(page, pageComponentsCount, selectedIds = new Set()) {
+  const frames = [];
+  const children = ('children' in page && Array.isArray(page.children)) ? page.children : [];
+
+  for (const child of children) {
+    if (!child || !child.name) continue;
+    const cleanName = child.name.trim();
+    if (!cleanName || cleanName.startsWith('_') || cleanName.startsWith('.')) continue;
+
+    if (child.type === 'SECTION' && 'children' in child && Array.isArray(child.children)) {
+      const sectionChildren = child.children.filter(
+        (sc) => sc && (sc.type === 'FRAME' || sc.type === 'COMPONENT_SET' || sc.type === 'COMPONENT')
+      );
+      if (sectionChildren.length > 0) {
+        for (const sc of sectionChildren.slice(0, 20)) {
+          frames.push(serializeTopLevelFrameNode(sc, page.name, selectedIds));
+        }
+      } else {
+        frames.push(serializeTopLevelFrameNode(child, page.name, selectedIds));
+      }
+    } else if (child.type === 'FRAME' || child.type === 'COMPONENT_SET' || child.type === 'COMPONENT') {
+      frames.push(serializeTopLevelFrameNode(child, page.name, selectedIds));
+    }
+
+    if (frames.length >= 24) break;
+  }
+
+  return {
+    id: page.id,
+    name: page.name,
+    slug: toKebabTokenName(String(page.name || '').replace(/^\d+[\.\s_-]+/, '')) || sanitizeFileSlug(page.name),
+    isIgnored: isIgnoredPageName(page.name),
+    isCurrent: page.id === figma.currentPage.id,
+    componentCount: pageComponentsCount,
+    frameCount: frames.length,
+    frames
+  };
+}
+
 async function exportFullFigmaState(reason = 'manual', options = {}) {
-  const { tokenMap, rawVariables } = await extractFigmaVariablesPayload();
+  const fileMeta = getFileMetadata();
+  const knownCanvasComponents = getKnownCanvasMap(fileMeta.fileKey);
+  const { tokenMap, rawVariables, localStyles, hasLocalVariables } = await extractFigmaVariablesPayload();
   const components = [];
+  const pages = [];
   const selectedItems = [];
   const selectedIds = new Set(figma.currentPage.selection.map(s => s.id));
 
@@ -429,9 +586,13 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
     const pageMap = new Map();
     const visit = (n, isTopLevel = false) => {
       if (!n || n.type === 'INSTANCE') return;
+      if (n.type === 'SECTION' && 'children' in n && Array.isArray(n.children)) {
+        for (const sc of n.children) visit(sc, true);
+        return;
+      }
       if (isCandidateComponentNode(n, isTopLevel)) {
         const serialized = serializeComponentNode(n, page.name, selectedIds);
-        const key = toKebabTokenName(String(serialized.name || '').replace(/^\d+[\.\s_-]+/, ''));
+        const key = toKebabTokenName(String(serialized.name || '').replace(/^\d+[\.\s_-]+/, '')) || serialized.id;
         const existing = pageMap.get(key);
         if (!existing || (serialized.type === 'COMPONENT_SET' && existing.type !== 'COMPONENT_SET')) {
           pageMap.set(key, serialized);
@@ -448,6 +609,7 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
     for (const comp of pageMap.values()) {
       components.push(comp);
     }
+    pages.push(serializePageStructure(page, pageMap.size, selectedIds));
   };
 
   const isFullScan = (
@@ -466,7 +628,7 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
     collectFromPage(figma.currentPage);
   }
 
-  // Track deleted components explicitly across scans
+  // Track deleted components explicitly across scans (scoped strictly to this fileKey)
   const deletedComponents = [];
   if (isFullScan) {
     const currentIds = new Set(components.map(c => c.id));
@@ -500,10 +662,15 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
       isFullScan,
       pushToGithub,
       allPageNames,
-      fileKey: figma.fileKey || null,
-      fileName: figma.root.name,
-      currentPageName: figma.currentPage.name,
+      pages,
+      fileKey: fileMeta.fileKey,
+      rawFileKey: fileMeta.rawFileKey,
+      fileName: fileMeta.fileName,
+      fileSlug: fileMeta.fileSlug,
+      currentPageName: fileMeta.currentPageName,
       tokenMap,
+      localStyles,
+      hasLocalVariables,
       variablesCount: rawVariables.length,
       components,
       deletedComponents,
@@ -512,7 +679,7 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
     }
   });
 
-  log(`📤 Exported ${rawVariables.length} variable(s) & ${components.length} component(s)${deletedComponents.length ? ` (-${deletedComponents.length} deleted)` : ''} to Code (${reason})`);
+  log(`📤 Exported [${fileMeta.fileName}] ${pages.length} page(s), ${components.length} component(s), ${rawVariables.length} variable(s)${deletedComponents.length ? ` (-${deletedComponents.length} deleted)` : ''} (${reason})`);
 }
 
 // ── Code ➔ Figma: Canvas & Variable Mutation Helpers ────────
@@ -717,11 +884,10 @@ figma.ui.onmessage = async (msg) => {
 
     // ── File Info Request ────────────────────────────────────
     case 'REQUEST_FILE_INFO': {
+      const fileMeta = getFileMetadata();
       figma.ui.postMessage({
         type: 'FILE_INFO',
-        fileKey: figma.fileKey || null,
-        fileName: figma.root.name,
-        currentPageName: figma.currentPage.name
+        ...fileMeta
       });
       break;
     }
@@ -753,6 +919,7 @@ figma.ui.onmessage = async (msg) => {
     // ── DELETE component & dedicated page from canvas (Code ➔ Figma)
     case 'ACTION_DELETE_COMPONENT': {
       isApplyingCodeUpdate = true;
+      const knownCanvasComponents = getKnownCanvasMap(getFileMetadata().fileKey);
       try {
         await ensureAllPagesLoaded();
         const { nodeId, componentName, folder, figmaPageName, summary } = msg.payload || {};
@@ -866,6 +1033,7 @@ figma.ui.onmessage = async (msg) => {
     // ── UPDATE / CREATE component on canvas (Code ➔ Figma) ──
     case 'ACTION_UPDATE_COMPONENT': {
       isApplyingCodeUpdate = true;
+      const knownCanvasComponents = getKnownCanvasMap(getFileMetadata().fileKey);
       try {
         const {
           nodeId, componentName, folder, isNewComponent, summary: incomingSummary,

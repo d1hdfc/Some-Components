@@ -12,6 +12,307 @@ const getPagesDir = () => path.join(process.cwd(), 'src', 'app', 'pages');
 const getTokensVariablesDir = () => path.join(process.cwd(), 'src', 'tokens', 'variables');
 const getStateFile = () => path.join(process.cwd(), '.sync-state.json');
 const getHistoryFile = () => path.join(process.cwd(), 'src', 'figma', 'syncHistory.json');
+const getSyncedPagesFile = () => path.join(process.cwd(), 'src', 'figma', 'syncedPages.json');
+
+const PRIMARY_FILE_KEY = 'NhsXzdYzA1O9TPQlRL3wC4';
+const RESERVED_PORTAL_SLUGS = new Set([
+  'dashboard',
+  'overview',
+  'latest-updated-code',
+  'updated-code',
+  'installation-and-token',
+  'installation',
+  'tokens',
+  'header',
+  'sidebar',
+  'button'
+]);
+
+function loadSyncedPages() {
+  const spf = getSyncedPagesFile();
+  if (fs.existsSync(spf)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(spf, 'utf8'));
+      return {
+        lastUpdated: parsed?.lastUpdated || new Date().toISOString(),
+        pages: Array.isArray(parsed?.pages) ? parsed.pages : []
+      };
+    } catch { /* ignore */ }
+  }
+  return { lastUpdated: new Date().toISOString(), pages: [] };
+}
+
+function saveSyncedPages(data) {
+  const spf = getSyncedPagesFile();
+  try {
+    fs.mkdirSync(path.dirname(spf), { recursive: true });
+    fs.writeFileSync(
+      spf,
+      JSON.stringify(
+        {
+          lastUpdated: new Date().toISOString(),
+          pages: Array.isArray(data?.pages) ? data.pages : []
+        },
+        null,
+        2
+      ),
+      'utf8'
+    );
+  } catch { /* ignore */ }
+}
+
+function upsertSyncedFigmaPage(pageRecord) {
+  if (!pageRecord || !pageRecord.slug) return loadSyncedPages();
+  const data = loadSyncedPages();
+  const idx = data.pages.findIndex((p) => p.slug === pageRecord.slug);
+  if (idx >= 0) {
+    data.pages[idx] = { ...data.pages[idx], ...pageRecord };
+  } else {
+    data.pages.push(pageRecord);
+  }
+  data.pages.sort((a, b) => String(a.name || a.slug).localeCompare(String(b.name || b.slug)));
+  saveSyncedPages(data);
+  return data;
+}
+
+function removeSyncedFigmaPage(slug) {
+  if (!slug) return false;
+  const data = loadSyncedPages();
+  const next = data.pages.filter((p) => p.slug !== slug);
+  if (next.length !== data.pages.length) {
+    saveSyncedPages({ pages: next });
+    return true;
+  }
+  return false;
+}
+
+function resolveEffectiveFileKey(payload = {}, syncState = null) {
+  const rawKey = String(payload?.fileKey || '').trim();
+  if (rawKey) return rawKey;
+  const rawName = String(payload?.fileName || '').trim();
+  if (rawName) {
+    if (/some[\s-_]*components/i.test(rawName)) return PRIMARY_FILE_KEY;
+    if (/ui[\s-_]*components|foundations/i.test(rawName)) return 'CXxUbHl3oMzt9Bzv3SKv75';
+    return `local:${codeGenerator.toKebabCase(rawName).replace(/^comp-/, '')}`;
+  }
+  return syncState?.primaryFileKey || PRIMARY_FILE_KEY;
+}
+
+function resolveEffectiveFileSlug(payload = {}, fileKey = '') {
+  if (payload?.fileSlug && String(payload.fileSlug).trim()) {
+    return codeGenerator.toKebabCase(payload.fileSlug).replace(/^comp-/, '') || 'figma-file';
+  }
+  if (payload?.fileName && String(payload.fileName).trim()) {
+    return codeGenerator.toKebabCase(payload.fileName).replace(/^comp-/, '') || 'figma-file';
+  }
+  return codeGenerator.toKebabCase(fileKey || 'figma-file').replace(/^comp-/, '') || 'figma-file';
+}
+
+function hydrateMultiFileState(syncState) {
+  if (!syncState || typeof syncState !== 'object') {
+    return { version: null, primaryFileKey: PRIMARY_FILE_KEY, files: {}, components: {} };
+  }
+  syncState.primaryFileKey = syncState.primaryFileKey || PRIMARY_FILE_KEY;
+  syncState.files = syncState.files || {};
+  syncState.components = syncState.components || {};
+
+  if (!syncState.files[syncState.primaryFileKey]) {
+    syncState.files[syncState.primaryFileKey] = {
+      fileKey: syncState.primaryFileKey,
+      fileName: 'Some Components',
+      fileSlug: 'some-components',
+      branch: 'main',
+      isExternal: false,
+      componentSlugs: [],
+      pageSlugs: [],
+      lastSync: syncState.lastSync || null
+    };
+  }
+
+  for (const [, entry] of Object.entries(syncState.components)) {
+    if (!entry) continue;
+    const ownerKey = entry.sourceFileKey || syncState.primaryFileKey;
+    entry.sourceFileKey = ownerKey;
+    if (!entry.sourceFileName) {
+      entry.sourceFileName = ownerKey === syncState.primaryFileKey ? 'Some Components' : (entry.fileSlug || ownerKey);
+    }
+    if (!syncState.files[ownerKey]) {
+      syncState.files[ownerKey] = {
+        fileKey: ownerKey,
+        fileName: entry.sourceFileName,
+        fileSlug: entry.fileSlug || codeGenerator.toKebabCase(entry.sourceFileName).replace(/^comp-/, ''),
+        branch: ownerKey === syncState.primaryFileKey ? 'main' : codeGenerator.sanitizeFileBranchName(entry.sourceFileName, ownerKey),
+        isExternal: ownerKey !== syncState.primaryFileKey,
+        componentSlugs: [],
+        pageSlugs: [],
+        lastSync: entry.updatedAt || null
+      };
+    }
+    const kebab = entry.kebab || codeGenerator.toKebabCase(entry.name || '');
+    if (kebab && !syncState.files[ownerKey].componentSlugs.includes(kebab)) {
+      syncState.files[ownerKey].componentSlugs.push(kebab);
+    }
+  }
+
+  return syncState;
+}
+
+function ensureFileRecordInState(syncState, meta = {}) {
+  hydrateMultiFileState(syncState);
+  const fileKey = resolveEffectiveFileKey(meta, syncState);
+  const fileName = meta.fileName || syncState.files[fileKey]?.fileName || 'Figma File';
+  const fileSlug = resolveEffectiveFileSlug({ fileSlug: meta.fileSlug, fileName }, fileKey);
+  const isPrimary = fileKey === syncState.primaryFileKey || fileKey === PRIMARY_FILE_KEY || fileKey === 'CXxUbHl3oMzt9Bzv3SKv75';
+
+  const existing = syncState.files[fileKey] || {};
+  syncState.files[fileKey] = {
+    ...existing,
+    fileKey,
+    fileName,
+    fileSlug,
+    repoUrl: meta.repoUrl || existing.repoUrl || 'https://github.com/d1hdfc/Some-Components.git',
+    repoName: meta.repoName || existing.repoName || 'd1hdfc/Some-Components',
+    branch: meta.branch || existing.branch || (isPrimary ? 'main' : codeGenerator.sanitizeFileBranchName(fileName, fileKey)),
+    isExternal: meta.isExternal !== undefined ? meta.isExternal : !isPrimary,
+    componentSlugs: Array.isArray(existing.componentSlugs) ? existing.componentSlugs : [],
+    pageSlugs: Array.isArray(existing.pageSlugs) ? existing.pageSlugs : [],
+    lastSync: meta.lastSync || existing.lastSync || new Date().toISOString()
+  };
+  return syncState.files[fileKey];
+}
+
+function getOwnerFileKeyForComponent(kebab, syncState) {
+  hydrateMultiFileState(syncState);
+  // 1. Explicit ownership in syncState.files
+  for (const [fKey, fRec] of Object.entries(syncState.files || {})) {
+    if (Array.isArray(fRec.componentSlugs) && fRec.componentSlugs.includes(kebab)) {
+      return fKey;
+    }
+  }
+  // 2. Explicit ownership in syncState.components
+  for (const [, entry] of Object.entries(syncState.components || {})) {
+    if (!entry) continue;
+    const eKebab = entry.kebab || codeGenerator.toKebabCase(entry.name || '');
+    if (eKebab === kebab && entry.sourceFileKey) {
+      return entry.sourceFileKey;
+    }
+  }
+  // 3. If the folder already exists on disk without an external owner, protect it as primary project's
+  if (fs.existsSync(path.join(getComponentsDir(), kebab))) {
+    return syncState.primaryFileKey || PRIMARY_FILE_KEY;
+  }
+  return null;
+}
+
+/**
+ * Resolve a collision-free component folder slug for a given Figma file.
+ * If another Figma file already owns `<baseKebab>`, automatically namespace with `<fileSlug>-<baseKebab>`
+ * so external/teammate files NEVER overwrite unrelated projects' components.
+ */
+function resolveIsolatedComponentSlug(rawName, incomingFileKey, fileSlug, syncState) {
+  const baseKebab = codeGenerator.toKebabCase(rawName);
+  if (!baseKebab || baseKebab === 'assets') {
+    return { slug: '', namespaced: false, originalSlug: '' };
+  }
+  const owner = getOwnerFileKeyForComponent(baseKebab, syncState);
+  if (owner && owner !== incomingFileKey) {
+    const namespaced = codeGenerator.toKebabCase(`${fileSlug}-${baseKebab}`);
+    return { slug: namespaced, namespaced: true, originalSlug: baseKebab };
+  }
+  return { slug: baseKebab, namespaced: false, originalSlug: baseKebab };
+}
+
+/**
+ * Build normalized Figma Page records (for pages with top-level frames/screens)
+ * that do not duplicate single-component pages.
+ */
+function buildSyncableFigmaPages(payload, componentSlugsSet, incomingFileKey, fileSlug, syncState) {
+  const rawPages = Array.isArray(payload?.pages) ? payload.pages : [];
+  if (rawPages.length === 0) return [];
+
+  const existingSynced = loadSyncedPages().pages;
+  const results = [];
+  const usedSlugs = new Set();
+
+  for (const page of rawPages) {
+    if (!page || !page.name || page.isIgnored) continue;
+    const frames = Array.isArray(page.frames) ? page.frames : [];
+    if (frames.length === 0) continue;
+
+    const baseSlug = codeGenerator.toKebabCase(page.name);
+    if (!baseSlug || baseSlug === 'component') continue;
+
+    // Skip single-component wrapper pages (e.g., page "Button" containing only the Button component)
+    const nonComponentFrames = frames.filter((f) => f.type === 'FRAME' || f.type === 'SECTION');
+    if (componentSlugsSet.has(baseSlug) && nonComponentFrames.length === 0) {
+      continue;
+    }
+    if (componentSlugsSet.has(baseSlug) && frames.length <= 2) {
+      continue;
+    }
+    // Also skip if the ONLY top-level frame matches a component already being generated with the exact same slug
+    if (
+      frames.length === 1 &&
+      componentSlugsSet.has(codeGenerator.toKebabCase(frames[0].name))
+    ) {
+      continue;
+    }
+
+    let slug = baseSlug;
+    const existingOwnerPage = existingSynced.find((p) => p.slug === slug);
+    const collidesWithOtherFile = existingOwnerPage && existingOwnerPage.fileKey && existingOwnerPage.fileKey !== incomingFileKey;
+    const collidesWithReservedOrComp = RESERVED_PORTAL_SLUGS.has(slug) || componentSlugsSet.has(slug) || usedSlugs.has(slug);
+
+    if (collidesWithOtherFile || collidesWithReservedOrComp) {
+      slug = codeGenerator.toKebabCase(`${fileSlug}-${baseSlug}`);
+      if (RESERVED_PORTAL_SLUGS.has(slug) || componentSlugsSet.has(slug) || usedSlugs.has(slug)) {
+        slug = codeGenerator.toKebabCase(`${slug}-screen`);
+      }
+    }
+
+    usedSlugs.add(slug);
+    const pageName = `${codeGenerator.toPascalCase(slug)}Page`;
+    const normalizedFrames = frames.slice(0, 24).map((f) => ({
+      id: f.id,
+      name: f.name,
+      type: f.type,
+      width: f.width || 0,
+      height: f.height || 0,
+      layoutMode: f.layoutMode || 'NONE',
+      cornerRadius: f.cornerRadius || 0,
+      paddingLeft: f.paddingLeft || 0,
+      paddingRight: f.paddingRight || 0,
+      paddingTop: f.paddingTop || 0,
+      paddingBottom: f.paddingBottom || 0,
+      itemSpacing: f.itemSpacing || 0,
+      fontSize: f.fontSize || null,
+      backgroundColor: f.backgroundColor?.hex || null,
+      textColor: f.textColor?.hex || null,
+      borderColor: f.borderColor?.hex || null,
+      childCount: f.childCount || 0,
+      textSnippets: Array.isArray(f.textSnippets) ? f.textSnippets.slice(0, 8) : []
+    }));
+
+    const contentHash = hashString(JSON.stringify({ name: page.name, frames: normalizedFrames }));
+    results.push({
+      id: page.id,
+      slug,
+      name: page.name,
+      pageName,
+      fileKey: incomingFileKey,
+      rawFileKey: payload.rawFileKey || (incomingFileKey.startsWith('local:') ? null : incomingFileKey),
+      fileName: payload.fileName || syncState?.files?.[incomingFileKey]?.fileName || 'Figma File',
+      fileSlug,
+      frameCount: normalizedFrames.length,
+      componentCount: page.componentCount || 0,
+      frames: normalizedFrames,
+      hash: contentHash,
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  return results;
+}
 
 function hashString(str) {
   return crypto.createHash('sha1').update(String(str || ''), 'utf8').digest('hex').slice(0, 12);
@@ -347,11 +648,17 @@ function computeFigmaToCodeDiff(payload = {}) {
     codeGenerator.generateForExistingComponents();
   } catch { /* ignore */ }
 
+  const syncState = hydrateMultiFileState(loadSyncState());
+  const incomingFileKey = resolveEffectiveFileKey(payload, syncState);
+  const fileName = payload?.fileName || syncState.files?.[incomingFileKey]?.fileName || 'Figma File';
+  const fileSlug = resolveEffectiveFileSlug(payload, incomingFileKey);
+  const isPrimaryFile = incomingFileKey === syncState.primaryFileKey || incomingFileKey === PRIMARY_FILE_KEY;
+
   codeParser.invalidateTokenCache();
 
   // If triggered from the Portal when no live canvas payload was sent yet, fall back to src/figma/components.json
   let effectiveComponents = Array.isArray(payload?.components) ? payload.components : [];
-  if (effectiveComponents.length === 0) {
+  if (effectiveComponents.length === 0 && isPrimaryFile && !Array.isArray(payload?.pages)) {
     try {
       const catalogPath = path.join(process.cwd(), 'src', 'figma', 'components.json');
       if (fs.existsSync(catalogPath)) {
@@ -369,12 +676,15 @@ function computeFigmaToCodeDiff(payload = {}) {
     } catch { /* ignore */ }
   }
 
-  // 1. Check Token Variable Changes
+  // 1. Check Token Variable Changes (only when the Figma file defines local Variables)
   const changedTokens = inspectTokenMapChanges(payload?.tokenMap);
   if (changedTokens.length > 0) {
     pendingChanges.push({
       id: 'tokens:variables',
       slug: 'tokens',
+      itemType: 'tokens',
+      sourceFileKey: incomingFileKey,
+      sourceFileName: fileName,
       componentName: 'Design Tokens',
       pageName: 'semantics.scss',
       action: 'update',
@@ -386,15 +696,20 @@ function computeFigmaToCodeDiff(payload = {}) {
     });
   }
 
-  // 2. Deduplicate incoming Figma components by kebab name
+  // 2. Deduplicate incoming Figma components with per-fileKey collision isolation
   const dedupedByKebab = new Map();
   for (const comp of effectiveComponents) {
     if (!comp || !(comp.id || comp.nodeId) || !comp.name) continue;
-    const kebab = codeGenerator.toKebabCase(comp.name);
-    if (!kebab || kebab === 'assets') continue;
-    const existing = dedupedByKebab.get(kebab);
+    const isolated = resolveIsolatedComponentSlug(comp.name, incomingFileKey, fileSlug, syncState);
+    if (!isolated.slug || isolated.slug === 'assets') continue;
+    const existing = dedupedByKebab.get(isolated.slug);
     if (!existing || (comp.type === 'COMPONENT_SET' && existing.type !== 'COMPONENT_SET')) {
-      dedupedByKebab.set(kebab, { ...comp, id: comp.id || comp.nodeId });
+      dedupedByKebab.set(isolated.slug, {
+        ...comp,
+        id: comp.id || comp.nodeId,
+        targetSlug: isolated.slug,
+        wasNamespaced: isolated.namespaced
+      });
     }
   }
 
@@ -406,11 +721,12 @@ function computeFigmaToCodeDiff(payload = {}) {
         ? (item.pageName || payload.currentPageName || 'button')
         : (item.parentComponentName || item.name);
       if (!resolvedName) continue;
-      const kebab = codeGenerator.toKebabCase(resolvedName);
-      const itemChanges = inspectFigmaVsCodeComponentChanges(item, payload.currentPageName);
+      const isolated = resolveIsolatedComponentSlug(resolvedName, incomingFileKey, fileSlug, syncState);
+      if (!isolated.slug) continue;
+      const itemChanges = inspectFigmaVsCodeComponentChanges({ ...item, name: isolated.slug }, payload.currentPageName);
       if (itemChanges.length > 0) {
-        const prev = selectedEditsByKebab.get(kebab) || [];
-        selectedEditsByKebab.set(kebab, Array.from(new Set([...prev, ...itemChanges])));
+        const prev = selectedEditsByKebab.get(isolated.slug) || [];
+        selectedEditsByKebab.set(isolated.slug, Array.from(new Set([...prev, ...itemChanges])));
       }
     }
   }
@@ -435,16 +751,21 @@ function computeFigmaToCodeDiff(payload = {}) {
       : fs.existsSync(path.join(pageDir, `${pageName}.tsx`));
 
     if (!hasAllFiveFiles || !hasPage) {
+      const namespaceNote = comp.wasNamespaced ? ` (isolated from "${fileName}")` : '';
       pendingChanges.push({
         id: comp.id,
         slug: kebab,
+        itemType: 'component',
+        sourceFileKey: incomingFileKey,
+        sourceFileName: fileName,
         componentName: pascal,
         pageName,
         action: 'add',
         direction: 'figma-to-code',
         title: `Add Component & Page: ${kebab} (${pageName})`,
-        summary: `${kebab}: scaffold 5-file bundle in src/components/${kebab}/ & register ${pageName} in portal sidebar`,
+        summary: `${kebab}: scaffold 5-file bundle in src/components/${kebab}/ & register ${pageName} in portal sidebar${namespaceNote}`,
         details: [
+          `Source Figma file: "${fileName}" (${incomingFileKey})`,
           `Create src/components/${kebab}/${kebab}.tsx, .types.ts, .scss, .dart, .md`,
           `Create src/app/pages/${pageName}/${pageName}.tsx, .ts, .scss & register route #${kebab}`
         ],
@@ -461,7 +782,7 @@ function computeFigmaToCodeDiff(payload = {}) {
       // Check if this specific component has style/token/property changes in Figma
       const styleChanges = [
         ...(selectedEditsByKebab.get(kebab) || []),
-        ...inspectFigmaVsCodeComponentChanges(comp, payload?.currentPageName)
+        ...inspectFigmaVsCodeComponentChanges({ ...comp, name: kebab }, payload?.currentPageName)
       ];
       const uniqueStyleChanges = Array.from(new Set(styleChanges));
 
@@ -486,6 +807,9 @@ function computeFigmaToCodeDiff(payload = {}) {
         pendingChanges.push({
           id: comp.id,
           slug: kebab,
+          itemType: 'component',
+          sourceFileKey: incomingFileKey,
+          sourceFileName: fileName,
           componentName: pascal,
           pageName,
           action: 'update',
@@ -501,13 +825,84 @@ function computeFigmaToCodeDiff(payload = {}) {
     }
   }
 
-  // 3. Check for components deleted in Figma (present locally in src/components/ but removed from Figma canvas)
+  // 3. Check Figma Pages (top-level frames/screens) for Add / Update
+  const syncablePages = buildSyncableFigmaPages(payload, seenKebabs, incomingFileKey, fileSlug, syncState);
+  const existingSyncedPages = loadSyncedPages().pages;
+  const existingPageBySlug = new Map(existingSyncedPages.map((p) => [p.slug, p]));
+  const seenPageSlugs = new Set();
+
+  for (const figPage of syncablePages) {
+    seenPageSlugs.add(figPage.slug);
+    const prevPage = existingPageBySlug.get(figPage.slug);
+    const pageTsxPath = path.join(pagesDir, figPage.pageName, `${figPage.pageName}.tsx`);
+    const pageFileExists = fs.existsSync(pageTsxPath);
+
+    if (!prevPage || !pageFileExists) {
+      pendingChanges.push({
+        id: `page:${figPage.id || figPage.slug}`,
+        slug: figPage.slug,
+        itemType: 'figma-page',
+        sourceFileKey: incomingFileKey,
+        sourceFileName: fileName,
+        componentName: figPage.name,
+        pageName: figPage.pageName,
+        action: 'add',
+        direction: 'figma-to-code',
+        title: `Add Figma Page: ${figPage.name} (${figPage.pageName})`,
+        summary: `${figPage.slug}: create portal page ${figPage.pageName} with ${figPage.frameCount} frame(s) from "${fileName}"`,
+        details: [
+          `Figma page "${figPage.name}" in "${fileName}" (${figPage.frameCount} top-level frame(s))`,
+          `Frames: ${figPage.frames.slice(0, 4).map((f) => `${f.name} (${f.width}×${f.height})`).join(', ')}`,
+          `Scaffold src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx & register in sidebar`
+        ],
+        files: [
+          `src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx`,
+          'src/figma/syncedPages.json'
+        ]
+      });
+    } else if (prevPage.hash !== figPage.hash) {
+      pendingChanges.push({
+        id: `page:${figPage.id || figPage.slug}`,
+        slug: figPage.slug,
+        itemType: 'figma-page',
+        sourceFileKey: incomingFileKey,
+        sourceFileName: fileName,
+        componentName: figPage.name,
+        pageName: figPage.pageName,
+        action: 'update',
+        direction: 'figma-to-code',
+        title: `Update Figma Page: ${figPage.name} (${figPage.pageName})`,
+        summary: `${figPage.slug}: updated ${figPage.frameCount} top-level frame(s) in ${figPage.pageName} from "${fileName}"`,
+        details: [
+          `Updated frames on page "${figPage.name}" in "${fileName}"`,
+          `Frames: ${figPage.frames.slice(0, 4).map((f) => `${f.name} (${f.width}×${f.height})`).join(', ')}`
+        ],
+        files: [
+          `src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx`,
+          'src/figma/syncedPages.json'
+        ]
+      });
+    }
+  }
+
+  // 4. Scoped Deletions ONLY for components & pages owned by THIS incomingFileKey!
+  //    (Never deletes components belonging to unrelated Figma files!)
   const isFullScan = Boolean(payload?.isFullScan);
   const explicitDeletedKebabs = new Set(
     (Array.isArray(payload?.deletedComponents) ? payload.deletedComponents : [])
-      .map((d) => codeGenerator.toKebabCase(typeof d === 'string' ? d : d?.name || ''))
+      .map((d) => {
+        const raw = typeof d === 'string' ? d : d?.name || '';
+        return resolveIsolatedComponentSlug(raw, incomingFileKey, fileSlug, syncState).slug;
+      })
       .filter(Boolean)
   );
+
+  const ownedComponentSlugs = new Set(syncState.files?.[incomingFileKey]?.componentSlugs || []);
+  for (const [, entry] of Object.entries(syncState.components || {})) {
+    if (entry && entry.sourceFileKey === incomingFileKey && entry.kebab) {
+      ownedComponentSlugs.add(entry.kebab);
+    }
+  }
 
   if (fs.existsSync(componentsDir)) {
     const entries = fs.readdirSync(componentsDir, { withFileTypes: true });
@@ -516,18 +911,26 @@ function computeFigmaToCodeDiff(payload = {}) {
       const folderKebab = entry.name;
       if (seenKebabs.has(folderKebab)) continue;
 
+      // STRICT MULTI-FILE ISOLATION: only consider deleting if owned by incomingFileKey
+      const ownerKey = getOwnerFileKeyForComponent(folderKebab, syncState);
+      const isOwnedByThisFile = ownedComponentSlugs.has(folderKebab) || ownerKey === incomingFileKey;
+      if (!isOwnedByThisFile) continue;
+
       if (isFullScan || explicitDeletedKebabs.has(folderKebab)) {
         const pascal = codeGenerator.toPascalCase(folderKebab);
         const pageName = `${pascal}Page`;
         pendingChanges.push({
           id: `delete:${folderKebab}`,
           slug: folderKebab,
+          itemType: 'component',
+          sourceFileKey: incomingFileKey,
+          sourceFileName: fileName,
           componentName: pascal,
           pageName,
           action: 'delete',
           direction: 'figma-to-code',
           title: `Delete in Code: ${folderKebab} & ${pageName}`,
-          summary: `${folderKebab}: remove src/components/${folderKebab}/ & ${pageName} because it was deleted in Figma`,
+          summary: `${folderKebab}: remove src/components/${folderKebab}/ & ${pageName} because it was deleted in "${fileName}"`,
           details: [
             `Delete folder src/components/${folderKebab}/ and remove export from src/components/index.ts`,
             `Delete portal page src/app/pages/${pageName}/ and remove from sidebar`
@@ -536,6 +939,35 @@ function computeFigmaToCodeDiff(payload = {}) {
             `src/components/${folderKebab}/`,
             `src/app/pages/${pageName}/`,
             'src/components/index.ts'
+          ]
+        });
+      }
+    }
+  }
+
+  // Scoped deletions for Figma screen pages owned by this fileKey
+  if (isFullScan) {
+    for (const prevPage of existingSyncedPages) {
+      if (prevPage.fileKey !== incomingFileKey) continue;
+      if (!seenPageSlugs.has(prevPage.slug)) {
+        pendingChanges.push({
+          id: `delete-page:${prevPage.slug}`,
+          slug: prevPage.slug,
+          itemType: 'figma-page',
+          sourceFileKey: incomingFileKey,
+          sourceFileName: fileName,
+          componentName: prevPage.name,
+          pageName: prevPage.pageName,
+          action: 'delete',
+          direction: 'figma-to-code',
+          title: `Delete Figma Page: ${prevPage.name} (${prevPage.pageName})`,
+          summary: `${prevPage.slug}: remove ${prevPage.pageName} because page "${prevPage.name}" was removed in "${fileName}"`,
+          details: [
+            `Delete portal page src/app/pages/${prevPage.pageName}/ and unregister from src/figma/syncedPages.json`
+          ],
+          files: [
+            `src/app/pages/${prevPage.pageName}/`,
+            'src/figma/syncedPages.json'
           ]
         });
       }
@@ -713,35 +1145,40 @@ function computeCodeToFigmaDiff(payload = {}) {
     codeGenerator.generateForExistingComponents();
   } catch { /* ignore */ }
 
-  const syncState = loadSyncState();
+  const syncState = hydrateMultiFileState(loadSyncState());
+  const incomingFileKey = resolveEffectiveFileKey(payload, syncState);
+  const fileSlug = resolveEffectiveFileSlug(payload, incomingFileKey);
   codeParser.invalidateTokenCache();
 
-  // Map incoming Figma canvas components by kebab name
+  // Map incoming Figma canvas components by isolated kebab name for this fileKey
   const canvasByKebab = new Map();
   if (Array.isArray(payload.components)) {
     for (const comp of payload.components) {
       if (!comp || !comp.name) continue;
-      const kebab = codeGenerator.toKebabCase(comp.name);
-      if (!kebab || kebab === 'assets') continue;
-      const existing = canvasByKebab.get(kebab);
+      const isolated = resolveIsolatedComponentSlug(comp.name, incomingFileKey, fileSlug, syncState);
+      if (!isolated.slug || isolated.slug === 'assets') continue;
+      const existing = canvasByKebab.get(isolated.slug);
       if (!existing || (comp.type === 'COMPONENT_SET' && existing.type !== 'COMPONENT_SET')) {
-        canvasByKebab.set(kebab, comp);
+        canvasByKebab.set(isolated.slug, comp);
       }
     }
   }
 
-  // Map syncState entries by kebab name
+  // Map syncState entries OWNED by this fileKey (or unowned local code creations)
   const stateByKebab = new Map();
   for (const [id, entry] of Object.entries(syncState.components || {})) {
     if (!entry) continue;
     const kebab = entry.kebab || codeGenerator.toKebabCase(entry.name || '');
     if (!kebab) continue;
+    const isThisFile = entry.sourceFileKey === incomingFileKey;
+    const isUnboundLocal = String(id).startsWith('local:') && (!entry.sourceFileKey || entry.sourceFileKey === incomingFileKey);
+    if (!isThisFile && !isUnboundLocal) continue;
     if (!stateByKebab.has(kebab) || !String(id).startsWith('local:')) {
       stateByKebab.set(kebab, { ...entry, id });
     }
   }
 
-  // Gather currently existing local component folders
+  // Gather local component folders belonging to this fileKey (or brand-new unowned local folders)
   const localFolders = new Set();
   if (fs.existsSync(componentsDir)) {
     for (const entry of fs.readdirSync(componentsDir, { withFileTypes: true })) {
@@ -749,7 +1186,10 @@ function computeCodeToFigmaDiff(payload = {}) {
       const kebab = codeGenerator.toKebabCase(entry.name);
       const compDir = path.join(componentsDir, entry.name);
       const hasTsx = fs.readdirSync(compDir).some((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'));
-      if (hasTsx) {
+      if (!hasTsx) continue;
+
+      const ownerKey = getOwnerFileKeyForComponent(kebab, syncState);
+      if (!ownerKey || ownerKey === incomingFileKey || canvasByKebab.has(kebab)) {
         localFolders.add(kebab);
       }
     }
@@ -880,9 +1320,13 @@ function computeCodeToFigmaDiff(payload = {}) {
  */
 function recordComponentCodeSnapshotInState(syncState, kebab, figmaMeta = {}) {
   if (!syncState || !kebab) return;
-  syncState.components = syncState.components || {};
+  hydrateMultiFileState(syncState);
   const bundle = readComponentBundleSnapshot(kebab);
   if (!bundle.exists) return;
+
+  const sourceFileKey = figmaMeta.sourceFileKey || syncState.primaryFileKey || PRIMARY_FILE_KEY;
+  const sourceFileName = figmaMeta.sourceFileName || syncState.files?.[sourceFileKey]?.fileName || 'Some Components';
+  const fileSlug = figmaMeta.fileSlug || resolveEffectiveFileSlug({ fileName: sourceFileName }, sourceFileKey);
 
   let targetKey = figmaMeta.id || null;
   if (!targetKey) {
@@ -903,6 +1347,9 @@ function recordComponentCodeSnapshotInState(syncState, kebab, figmaMeta = {}) {
     kebab,
     type: figmaMeta.type || existing.type || 'COMPONENT_SET',
     pageName: figmaMeta.pageName || existing.pageName || 'Canvas',
+    sourceFileKey,
+    sourceFileName,
+    fileSlug,
     syncedToFigma: figmaMeta.syncedToFigma !== undefined ? figmaMeta.syncedToFigma : existing.syncedToFigma,
     generated: true,
     updatedAt: new Date().toISOString(),
@@ -915,15 +1362,36 @@ function recordComponentCodeSnapshotInState(syncState, kebab, figmaMeta = {}) {
       dart: bundle.files.dart
     }
   };
+
+  const fileRec = ensureFileRecordInState(syncState, {
+    fileKey: sourceFileKey,
+    fileName: sourceFileName,
+    fileSlug
+  });
+  if (!fileRec.componentSlugs.includes(kebab)) {
+    fileRec.componentSlugs.push(kebab);
+  }
 }
 
 module.exports = {
+  PRIMARY_FILE_KEY,
   hashString,
   loadSyncState,
   saveSyncState,
   loadSyncHistory,
   saveSyncHistory,
   appendSyncHistoryEntries,
+  loadSyncedPages,
+  saveSyncedPages,
+  upsertSyncedFigmaPage,
+  removeSyncedFigmaPage,
+  resolveEffectiveFileKey,
+  resolveEffectiveFileSlug,
+  hydrateMultiFileState,
+  ensureFileRecordInState,
+  getOwnerFileKeyForComponent,
+  resolveIsolatedComponentSlug,
+  buildSyncableFigmaPages,
   readComponentBundleSnapshot,
   computeConciseDiff,
   inspectFigmaVsCodeComponentChanges,

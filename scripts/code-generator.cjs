@@ -9,36 +9,150 @@ const getComponentsDir = () => path.join(process.cwd(), 'src', 'components');
 const getIndexFile = () => path.join(getComponentsDir(), 'index.ts');
 
 /**
- * Helpers for naming conventions
+ * Universal Name Sanitizer for arbitrary designer layer names
+ * (spaces, slashes, emojis, symbols, numbers, reserved JS/TS/Dart keywords)
  */
+const JS_RESERVED_PASCAL = new Set([
+  'Object', 'Array', 'Function', 'String', 'Number', 'Boolean', 'Symbol', 'Error',
+  'Promise', 'RegExp', 'Default', 'Class', 'Return', 'Import', 'Export',
+  'Void', 'Null', 'True', 'False', 'SwitchCase'
+]);
+
+const DART_RESERVED_KEYWORDS = new Set([
+  'abstract', 'as', 'assert', 'async', 'await', 'base', 'break', 'case', 'catch',
+  'class', 'const', 'continue', 'covariant', 'default', 'deferred', 'do', 'dynamic',
+  'else', 'enum', 'export', 'extends', 'extension', 'external', 'factory', 'false',
+  'final', 'finally', 'for', 'function', 'get', 'hide', 'if', 'implements', 'import',
+  'in', 'interface', 'is', 'late', 'library', 'mixin', 'new', 'null', 'of', 'on',
+  'operator', 'part', 'required', 'rethrow', 'return', 'sealed', 'set', 'show',
+  'static', 'super', 'switch', 'sync', 'this', 'throw', 'true', 'try', 'type',
+  'typedef', 'var', 'void', 'when', 'while', 'with', 'yield'
+]);
+
+function toKebabCase(str) {
+  if (!str) return 'component';
+  let result = String(str)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^[@_.]+/, '')
+    .replace(/^\d+[\.\)\s_-]+/, '')
+    .replace(/([a-z])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z\d]+)/g, '$1-$2')
+    .replace(/[\/\\&+|:,;._\s]+/g, '-')
+    .replace(/[^a-zA-Z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+
+  if (result.length > 48) {
+    result = result.slice(0, 48).replace(/-+$/, '');
+  }
+  if (!result) return 'component';
+  if (/^\d/.test(result)) {
+    result = `comp-${result}`;
+  }
+  return result;
+}
+
 function toPascalCase(str) {
   if (!str) return 'Component';
   const kebab = toKebabCase(str);
-  const result = kebab
+  let result = kebab
     .split('-')
     .filter(Boolean)
     .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join('');
   if (!result) return 'Component';
-  return /^\d/.test(result) ? `Comp${result}` : result;
-}
-
-function toKebabCase(str) {
-  if (!str) return 'component';
-  const result = str
-    .replace(/^[@_]+/, '')
-    .replace(/^\d+[\.\s_-]+/, '')
-    .replace(/([a-z\d])([A-Z])/g, '$1-$2')
-    .replace(/([A-Z]+)([A-Z][a-z\d]+)/g, '$1-$2')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .toLowerCase();
-  return result || 'component';
+  if (/^\d/.test(result)) result = `Comp${result}`;
+  if (JS_RESERVED_PASCAL.has(result)) result = `${result}Component`;
+  return result;
 }
 
 function toSnakeCase(str) {
   return toKebabCase(str).replace(/-/g, '_');
+}
+
+function toSafeVariantKey(str) {
+  const cleaned = String(str || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\/\\&+|:,;._\s]+/g, '-')
+    .replace(/[^a-zA-Z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+  if (!cleaned) return 'primary';
+  return /^\d/.test(cleaned) ? `v-${cleaned}` : cleaned;
+}
+
+function toSafeDartEnumValue(str, fallback = 'standard') {
+  let ident = toSafeVariantKey(str).replace(/-/g, '_');
+  if (!ident || /^\d/.test(ident)) ident = `v_${ident || fallback}`;
+  if (DART_RESERVED_KEYWORDS.has(ident)) ident = `${ident}Option`;
+  return ident;
+}
+
+function sanitizeLabelText(str, fallback = 'Component') {
+  const cleaned = String(str || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  const safe = cleaned || fallback;
+  return safe.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function sanitizeFileBranchName(fileName, fileKey = '') {
+  const base = toKebabCase(fileName || fileKey || 'figma-file').replace(/^comp-/, '');
+  return `sync/${base || 'figma-file'}`;
+}
+
+/**
+ * Semantic token fallback resolvers for files that have NO local Figma Variables defined.
+ * Always emits valid var(--...) references from src/tokens/variables/ (never raw px/hex).
+ */
+function mapRadiusToToken(px) {
+  if (typeof px !== 'number' || Number.isNaN(px)) return 'var(--button-size-medium-radius, var(--layout-radius-sm))';
+  const n = Math.round(px);
+  if (n <= 0) return 'var(--layout-radius-3xs)';
+  if (n <= 4) return 'var(--layout-radius-2xs)';
+  if (n <= 6) return 'var(--layout-radius-xs)';
+  if (n <= 10) return 'var(--layout-radius-sm)';
+  if (n <= 14) return 'var(--layout-radius-md)';
+  if (n <= 18) return 'var(--layout-radius-lg)';
+  if (n <= 22) return 'var(--layout-radius-xl)';
+  if (n <= 32) return 'var(--layout-radius-2xl)';
+  return 'var(--layout-radius-full)';
+}
+
+function mapSpacingToToken(px) {
+  if (typeof px !== 'number' || Number.isNaN(px)) return 'var(--button-size-medium-padding-x, var(--layout-spacing-lg))';
+  const n = Math.round(px);
+  if (n <= 0) return 'var(--global-scale-0)';
+  if (n <= 2) return 'var(--layout-spacing-2xs)';
+  if (n <= 6) return 'var(--layout-spacing-xs)';
+  if (n <= 10) return 'var(--layout-spacing-sm)';
+  if (n <= 14) return 'var(--layout-spacing-md)';
+  if (n <= 18) return 'var(--layout-spacing-lg)';
+  if (n <= 22) return 'var(--layout-spacing-xl)';
+  if (n <= 26) return 'var(--layout-spacing-2xl)';
+  if (n <= 30) return 'var(--layout-spacing-3xl)';
+  if (n <= 36) return 'var(--layout-spacing-4xl)';
+  return 'var(--layout-spacing-5xl)';
+}
+
+function mapFontSizeToToken(px) {
+  if (typeof px !== 'number' || Number.isNaN(px)) return 'var(--button-size-medium-font-size, var(--font-size-paragraph-md))';
+  const n = Math.round(px);
+  if (n <= 11) return 'var(--font-size-paragraph-2xs)';
+  if (n <= 12) return 'var(--font-size-paragraph-xsm)';
+  if (n <= 13) return 'var(--font-size-paragraph-xs)';
+  if (n <= 15) return 'var(--font-size-paragraph-sm)';
+  if (n <= 17) return 'var(--font-size-paragraph-md)';
+  if (n <= 19) return 'var(--font-size-paragraph-lg)';
+  if (n <= 22) return 'var(--font-size-heading-h5)';
+  if (n <= 26) return 'var(--font-size-heading-h4)';
+  return 'var(--font-size-heading-h3)';
 }
 
 function parseVariantsAndProps(node) {
@@ -51,12 +165,12 @@ function parseVariantsAndProps(node) {
       const lowerKey = key.toLowerCase();
       if (lowerKey.includes('variant') || lowerKey.includes('style') || lowerKey.includes('type')) {
         if (prop.variantOptions) {
-          prop.variantOptions.forEach(opt => variants.add(toKebabCase(opt)));
+          prop.variantOptions.forEach(opt => variants.add(toSafeVariantKey(opt)));
         }
       }
       if (lowerKey.includes('size')) {
         if (prop.variantOptions) {
-          prop.variantOptions.forEach(opt => sizes.add(toKebabCase(opt)));
+          prop.variantOptions.forEach(opt => sizes.add(toSafeVariantKey(opt)));
         }
       }
       if (lowerKey.includes('label') && prop.defaultValue) {
@@ -73,10 +187,10 @@ function parseVariantsAndProps(node) {
         for (const part of parts) {
           const [k, v] = part.split('=').map(s => s.trim().toLowerCase());
           if ((k === 'style' || k === 'variant' || k === 'type') && v) {
-            variants.add(toKebabCase(v));
+            variants.add(toSafeVariantKey(v));
           }
           if (k === 'size' && v) {
-            sizes.add(toKebabCase(v));
+            sizes.add(toSafeVariantKey(v));
           }
         }
       }
@@ -173,7 +287,7 @@ import './${kebabName}.scss';
 const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');
 
 export const ${pascalName}: React.FC<${pascalName}Props> = ({
-  children = '${meta.defaultLabel || pascalName}',
+  children = '${sanitizeLabelText(meta.defaultLabel, pascalName)}',
   size = '${defaultSize}',
   variant = '${defaultVariant}',
   disabled = false,
@@ -212,65 +326,101 @@ export default ${pascalName};
 }
 
 /**
- * Generate SCSS (<component-name>.scss) using exclusively token variables from src/tokens/variables/
+ * Generate SCSS (<component-name>.scss) using exclusively semantic token variables
+ * from src/tokens/variables/ with graceful fallbacks when external Figma files have
+ * no local Variables defined.
  */
 function generateScss(pascalName, kebabName, meta) {
   const { layoutMode } = meta;
+  const mediumRadiusToken = mapRadiusToToken(meta.cornerRadius);
+  const mediumPaddingToken = mapSpacingToToken(meta.padding?.left ?? meta.padding?.right);
+  const mediumGapToken = mapSpacingToToken(meta.gap ?? 8);
+  const mediumFontToken = mapFontSizeToToken(meta.fontSize);
+
+  const extraVariants = (Array.isArray(meta.variants) ? meta.variants : [])
+    .filter((v) => !['primary', 'secondary', 'tertiary', 'outlined'].includes(v))
+    .slice(0, 12);
+
+  const extraVariantEntries = extraVariants.map((v) => {
+    let bg = 'var(--surface-primary-base)';
+    let fg = 'var(--text-static)';
+    let bd = 'var(--surface-root-opacity)';
+    let hoverBg = 'var(--surface-primary-dark)';
+    if (/danger|error|destructive|red/i.test(v)) {
+      bg = 'var(--surface-error-base)';
+      hoverBg = 'var(--surface-error-dark)';
+    } else if (/success|positive|green/i.test(v)) {
+      bg = 'var(--surface-success-base)';
+      hoverBg = 'var(--surface-success-dark)';
+    } else if (/warn|caution|orange|amber/i.test(v)) {
+      bg = 'var(--surface-warning-base)';
+      hoverBg = 'var(--surface-warning-dark)';
+    } else if (/info|accent|violet|purple/i.test(v)) {
+      bg = 'var(--surface-info-base)';
+      hoverBg = 'var(--surface-info-dark)';
+    } else if (/ghost|link|text|subtle|neutral|white|light/i.test(v)) {
+      bg = 'var(--cards-neutral-subtle)';
+      fg = 'var(--text-strong)';
+      bd = 'var(--border-default)';
+      hoverBg = 'var(--cards-neutral-moderate)';
+    }
+    return `,\n  ${v}: (\n    background: ${bg},\n    foreground: ${fg},\n    border: ${bd},\n    hover-background: ${hoverBg}\n  )`;
+  }).join('');
 
   return `@use 'sass:map';
 
 $${kebabName}-sizes: (
   small: (
-    height: var(--button-size-small-height),
-    padding: var(--button-size-small-padding-x),
-    radius: var(--button-size-small-radius),
-    gap: var(--button-size-small-gap),
-    font-size: var(--button-size-small-font-size),
+    height: var(--button-size-small-height, var(--layout-size-4xl)),
+    padding: var(--button-size-small-padding-x, var(--layout-spacing-md)),
+    radius: var(--button-size-small-radius, var(--layout-radius-xs)),
+    gap: var(--button-size-small-gap, var(--layout-spacing-xs)),
+    font-size: var(--button-size-small-font-size, var(--font-size-paragraph-xsm)),
     line-height: var(--font-line-height-paragraph-xsm)
   ),
   medium: (
-    height: var(--button-size-medium-height),
-    padding: var(--button-size-medium-padding-x),
-    radius: var(--button-size-medium-radius),
-    gap: var(--button-size-medium-gap),
-    font-size: var(--button-size-medium-font-size),
+    height: var(--button-size-medium-height, var(--layout-size-5xl)),
+    padding: var(--button-size-medium-padding-x, ${mediumPaddingToken}),
+    radius: var(--button-size-medium-radius, ${mediumRadiusToken}),
+    gap: var(--button-size-medium-gap, ${mediumGapToken}),
+    font-size: var(--button-size-medium-font-size, ${mediumFontToken}),
     line-height: var(--font-line-height-paragraph-md)
   ),
   large: (
-    height: var(--button-size-large-height),
-    padding: var(--button-size-large-padding-x),
-    radius: var(--button-size-large-radius),
-    gap: var(--button-size-large-gap),
-    font-size: var(--button-size-large-font-size),
+    height: var(--button-size-large-height, var(--layout-size-6xl)),
+    padding: var(--button-size-large-padding-x, var(--layout-spacing-xl)),
+    radius: var(--button-size-large-radius, var(--layout-radius-md)),
+    gap: var(--button-size-large-gap, var(--layout-spacing-sm)),
+    font-size: var(--button-size-large-font-size, var(--font-size-paragraph-lg)),
     line-height: var(--font-line-height-paragraph-lg)
   )
 );
 
 $${kebabName}-variants: (
   primary: (
-    background: var(--button-primary-background-color-default),
-    foreground: var(--button-primary-foreground-color-static),
+    background: var(--button-primary-background-color-default, var(--surface-primary-base)),
+    foreground: var(--button-primary-foreground-color-static, var(--text-static)),
     border: var(--surface-root-opacity),
-    hover-background: var(--button-primary-background-color-hover)
+    hover-background: var(--button-primary-background-color-hover, var(--surface-primary-dark))
   ),
   secondary: (
-    background: var(--button-secondary-background-color-default),
-    foreground: var(--button-secondary-foreground-color-default),
-    border: var(--button-secondary-border-color-default),
-    hover-background: var(--button-secondary-background-color-hover)
+    background: var(--button-secondary-background-color-default, var(--cards-neutral-subtle)),
+    foreground: var(--button-secondary-foreground-color-default, var(--text-strong)),
+    border: var(--button-secondary-border-color-default, var(--border-default)),
+    hover-background: var(--button-secondary-background-color-hover, var(--cards-neutral-moderate))
   ),
   tertiary: (
-    background: var(--button-tertiary-background-color-default),
-    foreground: var(--button-tertiary-foreground-color-default),
+    background: var(--button-tertiary-background-color-default, var(--surface-root-opacity)),
+    foreground: var(--button-tertiary-foreground-color-default, var(--text-primary)),
     border: var(--surface-root-opacity),
-    hover-background: var(--button-tertiary-background-color-hover)
+    hover-background: var(--button-tertiary-background-color-hover, var(--cards-primary-subtle))
   ),
   outlined: (
     background: var(--surface-root-opacity),
-    foreground: var(--color-interactive-primary),
-    border: var(--color-border-subtle),
-    hover-background: var(--button-secondary-background-color-hover)
-  )
+    foreground: var(--color-interactive-primary, var(--surface-primary-base)),
+    border: var(--color-border-subtle, var(--border-default)),
+    hover-background: var(--button-secondary-background-color-hover, var(--cards-neutral-subtle))
+  )${extraVariantEntries}
 );
 
 .ui-${kebabName} {
@@ -278,14 +428,14 @@ $${kebabName}-variants: (
   flex-direction: ${layoutMode};
   align-items: center;
   justify-content: center;
-  gap: var(--global-scale-100);
+  gap: ${mediumGapToken};
   box-sizing: border-box;
   font-family: var(--font-family-inter);
   font-weight: var(--font-weight-500);
   text-decoration: none;
   cursor: pointer;
-  border: var(--button-size-border-width) solid var(--surface-root-opacity);
-  border-radius: var(--button-size-medium-radius);
+  border: var(--button-size-border-width, var(--layout-border-xs)) solid var(--surface-root-opacity);
+  border-radius: ${mediumRadiusToken};
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   user-select: none;
   outline: none;
@@ -360,13 +510,29 @@ function generateFlutterWidget(pascalName, kebabName, meta) {
   const variantEnum = `${widgetClass}Variant`;
   const sizeEnum = `${widgetClass}Size`;
 
-  const variantCases = meta.variants.map(v => toSnakeCase(v)).join(', ');
-  const sizeCases = meta.sizes.map(s => toSnakeCase(s)).join(', ');
+  const variantIdents = Array.from(new Set(
+    (meta.variants.length ? meta.variants : ['primary', 'secondary', 'tertiary'])
+      .map((v) => toSafeDartEnumValue(v, 'primary'))
+  ));
+  const sizeIdents = Array.from(new Set(
+    (meta.sizes.length ? meta.sizes : ['small', 'medium', 'large'])
+      .map((s) => toSafeDartEnumValue(s, 'medium'))
+  ));
+
+  const variantCases = variantIdents.join(', ');
+  const sizeCases = sizeIdents.join(', ');
+  const defaultVariantIdent = variantIdents[0] || 'primary';
+  const defaultSizeIdent = sizeIdents.includes('medium') ? 'medium' : (sizeIdents[0] || 'medium');
+  const smallSizeIdent = sizeIdents.includes('small') ? 'small' : sizeIdents[0];
+  const hasLargeSize = sizeIdents.includes('large');
+  const hasSecondaryVariant = variantIdents.includes('secondary');
+  const hasOutlinedVariant = variantIdents.includes('outlined');
+  const safeDartLabel = sanitizeLabelText(meta.defaultLabel, pascalName);
 
   return `import 'package:flutter/material.dart';
 
-enum ${variantEnum} { ${variantCases || 'primary, secondary, tertiary'} }
-enum ${sizeEnum} { ${sizeCases || 'small, medium, large'} }
+enum ${variantEnum} { ${variantCases} }
+enum ${sizeEnum} { ${sizeCases} }
 
 /// Auto-generated Flutter widget for [${pascalName}] from Figma.
 class ${widgetClass} extends StatelessWidget {
@@ -383,11 +549,11 @@ class ${widgetClass} extends StatelessWidget {
 
   const ${widgetClass}({
     Key? key,
-    this.label = '${meta.defaultLabel || pascalName}',
+    this.label = '${safeDartLabel}',
     this.child,
     this.onPressed,
-    this.variant = ${variantEnum}.${toSnakeCase(meta.variants[0] || 'primary')},
-    this.size = ${sizeEnum}.${toSnakeCase(meta.sizes[0] || 'medium')},
+    this.variant = ${variantEnum}.${defaultVariantIdent},
+    this.size = ${sizeEnum}.${defaultSizeIdent},
     this.isDisabled = false,
     this.isLoading = false,
     this.isFullWidth = false,
@@ -397,37 +563,36 @@ class ${widgetClass} extends StatelessWidget {
 
   EdgeInsets _getPadding() {
     switch (size) {
-      case ${sizeEnum}.${toSnakeCase(meta.sizes[0] || 'small')}:
-        return const EdgeInsets.symmetric(horizontal: ${Math.max(8, Math.round(padding.right * 0.7))}, vertical: ${Math.max(4, Math.round(padding.top * 0.7))});
+      case ${sizeEnum}.${smallSizeIdent}:
+        return const EdgeInsets.symmetric(horizontal: ${Math.max(8, Math.round(padding.right * 0.7))}, vertical: ${Math.max(4, Math.round(padding.top * 0.7))});${hasLargeSize ? `
       case ${sizeEnum}.large:
-        return const EdgeInsets.symmetric(horizontal: ${Math.round(padding.right * 1.3)}, vertical: ${Math.round(padding.top * 1.3)});
-      case ${sizeEnum}.medium:
+        return const EdgeInsets.symmetric(horizontal: ${Math.round(padding.right * 1.3)}, vertical: ${Math.round(padding.top * 1.3)});` : ''}
       default:
         return const EdgeInsets.symmetric(horizontal: ${padding.right}.0, vertical: ${padding.top}.0);
     }
   }
 
   Color _getBackgroundColor(BuildContext context) {
-    if (variant == ${variantEnum}.primary) {
+    if (variant == ${variantEnum}.${defaultVariantIdent}) {
       return const Color(0xFF0C2340);
     }
     return Colors.transparent;
   }
 
   Color _getTextColor(BuildContext context) {
-    if (variant == ${variantEnum}.primary) {
+    if (variant == ${variantEnum}.${defaultVariantIdent}) {
       return Colors.white;
     }
     return const Color(0xFF0C2340);
   }
 
-  BorderSide _getBorderSide(BuildContext context) {
+  BorderSide _getBorderSide(BuildContext context) {${hasSecondaryVariant ? `
     if (variant == ${variantEnum}.secondary) {
       return const BorderSide(color: Color(0xFFD1D5DB), width: 1.0);
-    }
+    }` : ''}${hasOutlinedVariant ? `
     if (variant == ${variantEnum}.outlined) {
       return const BorderSide(color: Color(0xFF0C2340), width: 1.5);
-    }
+    }` : ''}
     return BorderSide.none;
   }
 
@@ -839,8 +1004,8 @@ function removeFromLibraryScss(folder) {
  */
 function generateComponentFiles(figmaNode, options = {}) {
   const rawName = figmaNode.name || 'Component';
-  const pascalName = toPascalCase(rawName);
-  const kebabName = toKebabCase(rawName);
+  const kebabName = options.targetSlug ? toKebabCase(options.targetSlug) : toKebabCase(rawName);
+  const pascalName = toPascalCase(kebabName);
   if (kebabName === 'assets') return null;
 
   const componentDir = path.join(getComponentsDir(), kebabName);
@@ -866,7 +1031,9 @@ function generateComponentFiles(figmaNode, options = {}) {
   ensureInLibraryScss(kebabName);
 
   fs.writeFileSync(flutterPath, generateFlutterWidget(pascalName, kebabName, meta), 'utf8');
-  const docsResult = docsGenerator.writeComponentDocs(figmaNode).result;
+  const docsResult = docsGenerator.writeComponentDocs(
+    options.targetSlug ? { ...figmaNode, targetSlug: kebabName } : figmaNode
+  ).result;
   if (docsResult) {
     console.log(`[DocsSync] ${docsResult.toUpperCase()}: src/components/${kebabName}/${kebabName}.md`);
   }
@@ -1112,6 +1279,13 @@ module.exports = {
   toPascalCase,
   toKebabCase,
   toSnakeCase,
+  toSafeVariantKey,
+  toSafeDartEnumValue,
+  sanitizeLabelText,
+  sanitizeFileBranchName,
+  mapRadiusToToken,
+  mapSpacingToToken,
+  mapFontSizeToToken,
   parseVariantsAndProps,
   generateScss,
   writeComponentDocs: (node) => docsGenerator.writeComponentDocs(node),

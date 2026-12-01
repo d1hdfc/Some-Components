@@ -4,6 +4,9 @@ import initialSyncHistory from '../../figma/syncHistory.json';
 export type PendingSyncItem = {
   id: string;
   slug: string;
+  itemType?: 'component' | 'figma-page' | 'tokens' | string;
+  sourceFileKey?: string;
+  sourceFileName?: string;
   componentName: string;
   pageName?: string;
   nodeId?: string | null;
@@ -69,6 +72,9 @@ export type SyncEvent = {
     error?: string;
   };
   repoName?: string;
+  branch?: string;
+  fileName?: string;
+  fileKey?: string;
   componentName?: string;
   folder?: string;
   summary?: string;

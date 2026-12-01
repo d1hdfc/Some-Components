@@ -1,7 +1,51 @@
 import type { ComponentType, ReactNode } from 'react';
 import catalogSource from '../../figma/components.json';
+import syncedPagesSource from '../../figma/syncedPages.json';
 
 type PreviewComponent = ComponentType<Record<string, unknown>>;
+
+export type SyncedFigmaFrame = {
+  id: string;
+  name: string;
+  type: string;
+  width: number;
+  height: number;
+  layoutMode: string;
+  cornerRadius: number;
+  paddingLeft: number;
+  paddingRight: number;
+  paddingTop: number;
+  paddingBottom: number;
+  itemSpacing: number;
+  fontSize?: number | null;
+  backgroundColor?: string | null;
+  textColor?: string | null;
+  borderColor?: string | null;
+  childCount: number;
+  textSnippets: string[];
+};
+
+export type SyncedFigmaPage = {
+  id: string;
+  slug: string;
+  name: string;
+  pageName: string;
+  fileKey: string;
+  rawFileKey?: string | null;
+  fileName: string;
+  fileSlug: string;
+  frameCount: number;
+  componentCount: number;
+  frames: SyncedFigmaFrame[];
+  hash?: string;
+  updatedAt?: string;
+};
+
+export const syncedFigmaPages: SyncedFigmaPage[] = Array.isArray(
+  (syncedPagesSource as { pages?: SyncedFigmaPage[] }).pages
+)
+  ? ((syncedPagesSource as { pages?: SyncedFigmaPage[] }).pages ?? [])
+  : [];
 
 export type ComponentDocumentation = {
   component: PreviewComponent;

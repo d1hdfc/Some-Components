@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { componentDocumentation } from '../../shared/componentRegistry';
+import { componentDocumentation, syncedFigmaPages } from '../../shared/componentRegistry';
 import './SidebarPage.scss';
 
 const CATEGORIES: Record<string, string[]> = {
@@ -98,10 +98,17 @@ export function SidebarPage({ currentPage, updatesCount = 0 }: SidebarPageProps)
     pageTag: toPascalPageName(routeSlug)
   }));
 
+  const figmaPageLinks = syncedFigmaPages.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    pageTag: p.pageName,
+    fileName: p.fileName
+  }));
+
   const query = searchQuery.trim().toLowerCase();
   const isSearching = query.length > 0;
   const visibleFlat = isSearching
-    ? allLinks.filter(
+    ? [...allLinks, ...figmaPageLinks].filter(
         (c) =>
           c.name.toLowerCase().includes(query) ||
           c.slug.toLowerCase().includes(query) ||
@@ -110,6 +117,9 @@ export function SidebarPage({ currentPage, updatesCount = 0 }: SidebarPageProps)
     : [];
 
   const grouped = categorize(allLinks);
+  if (figmaPageLinks.length > 0) {
+    grouped['Figma Pages'] = figmaPageLinks;
+  }
 
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {

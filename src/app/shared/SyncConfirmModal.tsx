@@ -120,9 +120,15 @@ export function SyncConfirmModal({
                   <div className="portal-sync-diff-main">
                     <div className="portal-sync-diff-top">
                       <span className={`sync-action-badge ${pillClass}`}>{pillText}</span>
+                      {item.itemType === 'figma-page' && (
+                        <code className="portal-sync-page-tag">FIGMA PAGE</code>
+                      )}
                       <strong>{item.title || item.componentName}</strong>
                       {item.pageName && (
                         <code className="portal-sync-page-tag">{item.pageName}</code>
+                      )}
+                      {item.sourceFileName && (
+                        <code className="portal-sync-file-pill">{item.sourceFileName}</code>
                       )}
                     </div>
                     <p className="portal-sync-diff-summary">{item.summary}</p>
