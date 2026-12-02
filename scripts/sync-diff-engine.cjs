@@ -2,15 +2,27 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const codeGenerator = require('./code-generator.cjs');
 const codeParser = require('./code-parser.cjs');
 const docsGenerator = require('./docs-generator.cjs');
+const screenGenerator = require('./screen-generator.cjs');
+const {
+  BALANCED_CSS_VALUE_RE_SRC,
+  hashString,
+  readJsonSafe,
+  writeJsonSafe,
+  loadSyncState,
+  saveSyncState,
+  rgbObjToHex,
+  colorsAreDifferent,
+  parseVariantString
+} = require('./sync-utils.cjs');
 
 const getComponentsDir = () => path.join(process.cwd(), 'src', 'components');
 const getPagesDir = () => path.join(process.cwd(), 'src', 'app', 'pages');
+const getComponentPagesDir = () => path.join(getPagesDir(), 'component-ui');
+const getScreenPagesDir = () => path.join(getPagesDir(), 'screen-ui');
 const getTokensVariablesDir = () => path.join(process.cwd(), 'src', 'tokens', 'variables');
-const getStateFile = () => path.join(process.cwd(), '.sync-state.json');
 const getHistoryFile = () => path.join(process.cwd(), 'src', 'figma', 'syncHistory.json');
 const getSyncedPagesFile = () => path.join(process.cwd(), 'src', 'figma', 'syncedPages.json');
 
@@ -29,36 +41,18 @@ const RESERVED_PORTAL_SLUGS = new Set([
 ]);
 
 function loadSyncedPages() {
-  const spf = getSyncedPagesFile();
-  if (fs.existsSync(spf)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(spf, 'utf8'));
-      return {
-        lastUpdated: parsed?.lastUpdated || new Date().toISOString(),
-        pages: Array.isArray(parsed?.pages) ? parsed.pages : []
-      };
-    } catch { /* ignore */ }
-  }
-  return { lastUpdated: new Date().toISOString(), pages: [] };
+  const parsed = readJsonSafe(getSyncedPagesFile(), {});
+  return {
+    lastUpdated: parsed?.lastUpdated || new Date().toISOString(),
+    pages: Array.isArray(parsed?.pages) ? parsed.pages : []
+  };
 }
 
 function saveSyncedPages(data) {
-  const spf = getSyncedPagesFile();
-  try {
-    fs.mkdirSync(path.dirname(spf), { recursive: true });
-    fs.writeFileSync(
-      spf,
-      JSON.stringify(
-        {
-          lastUpdated: new Date().toISOString(),
-          pages: Array.isArray(data?.pages) ? data.pages : []
-        },
-        null,
-        2
-      ),
-      'utf8'
-    );
-  } catch { /* ignore */ }
+  writeJsonSafe(getSyncedPagesFile(), {
+    lastUpdated: new Date().toISOString(),
+    pages: Array.isArray(data?.pages) ? data.pages : []
+  });
 }
 
 function upsertSyncedFigmaPage(pageRecord) {
@@ -124,6 +118,7 @@ function hydrateMultiFileState(syncState) {
       branch: 'main',
       isExternal: false,
       componentSlugs: [],
+      screenSlugs: [],
       pageSlugs: [],
       lastSync: syncState.lastSync || null
     };
@@ -144,13 +139,23 @@ function hydrateMultiFileState(syncState) {
         branch: ownerKey === syncState.primaryFileKey ? 'main' : codeGenerator.sanitizeFileBranchName(entry.sourceFileName, ownerKey),
         isExternal: ownerKey !== syncState.primaryFileKey,
         componentSlugs: [],
+        screenSlugs: [],
         pageSlugs: [],
         lastSync: entry.updatedAt || null
       };
     }
+    if (!Array.isArray(syncState.files[ownerKey].screenSlugs)) {
+      syncState.files[ownerKey].screenSlugs = [];
+    }
     const kebab = entry.kebab || codeGenerator.toKebabCase(entry.name || '');
     if (kebab && !syncState.files[ownerKey].componentSlugs.includes(kebab)) {
       syncState.files[ownerKey].componentSlugs.push(kebab);
+    }
+  }
+
+  for (const fRec of Object.values(syncState.files)) {
+    if (fRec && !Array.isArray(fRec.screenSlugs)) {
+      fRec.screenSlugs = [];
     }
   }
 
@@ -175,6 +180,7 @@ function ensureFileRecordInState(syncState, meta = {}) {
     branch: meta.branch || existing.branch || (isPrimary ? 'main' : codeGenerator.sanitizeFileBranchName(fileName, fileKey)),
     isExternal: meta.isExternal !== undefined ? meta.isExternal : !isPrimary,
     componentSlugs: Array.isArray(existing.componentSlugs) ? existing.componentSlugs : [],
+    screenSlugs: Array.isArray(existing.screenSlugs) ? existing.screenSlugs : [],
     pageSlugs: Array.isArray(existing.pageSlugs) ? existing.pageSlugs : [],
     lastSync: meta.lastSync || existing.lastSync || new Date().toISOString()
   };
@@ -223,10 +229,43 @@ function resolveIsolatedComponentSlug(rawName, incomingFileKey, fileSlug, syncSt
 }
 
 /**
- * Build normalized Figma Page records (for pages with top-level frames/screens)
- * that do not duplicate single-component pages.
+ * Resolve a collision-free screen slug for a given Figma UI Screen (kind: "screen").
+ * Ensures screens NEVER collide with reserved portal routes, component slugs, or another file's screen.
  */
-function buildSyncableFigmaPages(payload, componentSlugsSet, incomingFileKey, fileSlug, syncState) {
+function resolveIsolatedScreenSlug(rawName, incomingFileKey, fileSlug, existingScreens = [], componentSlugsSet = new Set()) {
+  const baseSlug = codeGenerator.toKebabCase(rawName);
+  if (!baseSlug || baseSlug === 'assets') {
+    return { slug: '', namespaced: false, originalSlug: '' };
+  }
+  const existingOwner = existingScreens.find((s) => s.slug === baseSlug);
+  const ownedByOtherFile = existingOwner && existingOwner.fileKey && existingOwner.fileKey !== incomingFileKey;
+  const collidesWithReservedOrComp = RESERVED_PORTAL_SLUGS.has(baseSlug) || componentSlugsSet.has(baseSlug);
+
+  if (ownedByOtherFile || collidesWithReservedOrComp) {
+    let candidate = codeGenerator.toKebabCase(`${fileSlug}-${baseSlug}`);
+    if (RESERVED_PORTAL_SLUGS.has(candidate) || componentSlugsSet.has(candidate)) {
+      candidate = codeGenerator.toKebabCase(`${candidate}-screen`);
+    }
+    return { slug: candidate, namespaced: true, originalSlug: baseSlug };
+  }
+  return { slug: baseSlug, namespaced: false, originalSlug: baseSlug };
+}
+
+function computeScreenHash(screenObj, slug) {
+  const bp = screenGenerator.parseScreenBlueprint({ ...screenObj, slug });
+  return screenGenerator.hashString(JSON.stringify({
+    name: screenObj.name,
+    width: screenObj.width,
+    height: screenObj.height,
+    blueprint: bp
+  }));
+}
+
+/**
+ * Build normalized Figma Page records (for pages with top-level frames/screens)
+ * that do not duplicate single-component pages or pages already synced as dedicated Screens.
+ */
+function buildSyncableFigmaPages(payload, componentSlugsSet, incomingFileKey, fileSlug, syncState, coveredScreenPageNames = new Set()) {
   const rawPages = Array.isArray(payload?.pages) ? payload.pages : [];
   if (rawPages.length === 0) return [];
 
@@ -236,6 +275,10 @@ function buildSyncableFigmaPages(payload, componentSlugsSet, incomingFileKey, fi
 
   for (const page of rawPages) {
     if (!page || !page.name || page.isIgnored) continue;
+    // Skip pages whose top-level screen frames are already dedicated Screens in payload.screens[]
+    if (coveredScreenPageNames && coveredScreenPageNames.has(String(page.name).trim().toLowerCase())) {
+      continue;
+    }
     const frames = Array.isArray(page.frames) ? page.frames : [];
     if (frames.length === 0) continue;
 
@@ -314,63 +357,16 @@ function buildSyncableFigmaPages(payload, componentSlugsSet, incomingFileKey, fi
   return results;
 }
 
-function hashString(str) {
-  return crypto.createHash('sha1').update(String(str || ''), 'utf8').digest('hex').slice(0, 12);
-}
-
-function rgbObjToHex(rgb) {
-  if (!rgb || typeof rgb.r !== 'number') return null;
-  const toByte = (c) => Math.round(Math.max(0, Math.min(1, c || 0)) * 255);
-  const toHex = (n) => n.toString(16).padStart(2, '0');
-  return `#${toHex(toByte(rgb.r))}${toHex(toByte(rgb.g))}${toHex(toByte(rgb.b))}`.toUpperCase();
-}
-
-function colorsAreDifferent(hexA, hexB) {
-  if (!hexA || !hexB) return false;
-  const cleanA = hexA.replace('#', '').toUpperCase();
-  const cleanB = hexB.replace('#', '').toUpperCase();
-  if (cleanA === cleanB) return false;
-  const rA = parseInt(cleanA.slice(0, 2), 16);
-  const gA = parseInt(cleanA.slice(2, 4), 16);
-  const bA = parseInt(cleanA.slice(4, 6), 16);
-  const rB = parseInt(cleanB.slice(0, 2), 16);
-  const gB = parseInt(cleanB.slice(2, 4), 16);
-  const bB = parseInt(cleanB.slice(4, 6), 16);
-  return Math.abs(rA - rB) > 2 || Math.abs(gA - gB) > 2 || Math.abs(bA - bB) > 2;
-}
-
-function loadSyncState() {
-  const sf = getStateFile();
-  if (fs.existsSync(sf)) {
-    try {
-      return JSON.parse(fs.readFileSync(sf, 'utf8'));
-    } catch { /* ignore */ }
-  }
-  return { version: null, components: {} };
-}
-
-function saveSyncState(state) {
-  try {
-    fs.writeFileSync(getStateFile(), JSON.stringify(state, null, 2), 'utf8');
-  } catch { /* ignore */ }
-}
-
 function loadSyncHistory() {
-  const hf = getHistoryFile();
-  if (fs.existsSync(hf)) {
-    try {
-      return JSON.parse(fs.readFileSync(hf, 'utf8'));
-    } catch { /* ignore */ }
-  }
-  return { lastUpdated: new Date().toISOString(), entries: [] };
+  const parsed = readJsonSafe(getHistoryFile(), {});
+  return {
+    lastUpdated: parsed?.lastUpdated || new Date().toISOString(),
+    entries: Array.isArray(parsed?.entries) ? parsed.entries : []
+  };
 }
 
 function saveSyncHistory(history) {
-  const hf = getHistoryFile();
-  try {
-    fs.mkdirSync(path.dirname(hf), { recursive: true });
-    fs.writeFileSync(hf, JSON.stringify(history, null, 2), 'utf8');
-  } catch { /* ignore */ }
+  writeJsonSafe(getHistoryFile(), history);
 }
 
 function appendSyncHistoryEntries(newEntries) {
@@ -390,7 +386,7 @@ function readComponentBundleSnapshot(kebab) {
   const compDir = path.join(getComponentsDir(), kebab);
   const pascal = codeGenerator.toPascalCase(kebab);
   const pageName = `${pascal}Page`;
-  const pageDir = path.join(getPagesDir(), pageName);
+  const pageDir = path.join(getComponentPagesDir(), pageName);
 
   const readSafe = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
   const tsx = readSafe(path.join(compDir, `${kebab}.tsx`));
@@ -459,17 +455,6 @@ function computeConciseDiff(beforeText, afterText, maxLines = 18) {
   }
 
   return diffOut.slice(0, maxLines).join('\n');
-}
-
-function parseVariantString(name) {
-  const props = {};
-  for (const part of String(name || '').split(',')) {
-    const eq = part.indexOf('=');
-    if (eq > 0) {
-      props[part.slice(0, eq).trim().toLowerCase()] = part.slice(eq + 1).trim().toLowerCase();
-    }
-  }
-  return props;
 }
 
 /**
@@ -615,7 +600,7 @@ function inspectTokenMapChanges(tokenMap) {
     for (const [rawKey, newVal] of Object.entries(incomingMap)) {
       if (!newVal || typeof newVal !== 'string') continue;
       const escapedKey = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const entryRegex = new RegExp(`(["']${escapedKey}["']\\s*:\\s*)((?:var\\([^)]*\\)|rgba?\\([^)]*\\)|[^,\\r\\n()])+)`);
+      const entryRegex = new RegExp(`(["']${escapedKey}["']\\s*:\\s*)(${BALANCED_CSS_VALUE_RE_SRC})`);
       const m = content.match(entryRegex);
       if (m) {
         const cleanOld = m[2].trim();
@@ -641,7 +626,8 @@ function inspectTokenMapChanges(tokenMap) {
 function computeFigmaToCodeDiff(payload = {}) {
   const pendingChanges = [];
   const componentsDir = getComponentsDir();
-  const pagesDir = getPagesDir();
+  const componentPagesDir = getComponentPagesDir();
+  const screenPagesDir = getScreenPagesDir();
 
   // First ensure any raw local component folders in src/components/ are normalized
   try {
@@ -737,7 +723,7 @@ function computeFigmaToCodeDiff(payload = {}) {
     const pascal = codeGenerator.toPascalCase(kebab);
     const pageName = `${pascal}Page`;
     const compDir = path.join(componentsDir, kebab);
-    const pageDir = path.join(pagesDir, pageName);
+    const pageDir = path.join(componentPagesDir, pageName);
 
     const hasAllFiveFiles =
       fs.existsSync(compDir) &&
@@ -747,7 +733,7 @@ function computeFigmaToCodeDiff(payload = {}) {
       fs.existsSync(path.join(compDir, `${kebab}.dart`)) &&
       fs.existsSync(path.join(compDir, `${kebab}.md`));
     const hasPage = kebab === 'button'
-      ? fs.existsSync(path.join(pagesDir, 'ButtonPage', 'ButtonPage.tsx'))
+      ? fs.existsSync(path.join(componentPagesDir, 'ButtonPage', 'ButtonPage.tsx'))
       : fs.existsSync(path.join(pageDir, `${pageName}.tsx`));
 
     if (!hasAllFiveFiles || !hasPage) {
@@ -755,6 +741,7 @@ function computeFigmaToCodeDiff(payload = {}) {
       pendingChanges.push({
         id: comp.id,
         slug: kebab,
+        kind: 'component',
         itemType: 'component',
         sourceFileKey: incomingFileKey,
         sourceFileName: fileName,
@@ -763,11 +750,11 @@ function computeFigmaToCodeDiff(payload = {}) {
         action: 'add',
         direction: 'figma-to-code',
         title: `Add Component & Page: ${kebab} (${pageName})`,
-        summary: `${kebab}: scaffold 5-file bundle in src/components/${kebab}/ & register ${pageName} in portal sidebar${namespaceNote}`,
+        summary: `${kebab}: scaffold 5-file bundle in src/components/${kebab}/ & register ${pageName} in src/app/pages/component-ui/${namespaceNote}`,
         details: [
           `Source Figma file: "${fileName}" (${incomingFileKey})`,
           `Create src/components/${kebab}/${kebab}.tsx, .types.ts, .scss, .dart, .md`,
-          `Create src/app/pages/${pageName}/${pageName}.tsx, .ts, .scss & register route #${kebab}`
+          `Create src/app/pages/component-ui/${pageName}/${pageName}.tsx, .ts, .scss & register route #${kebab}`
         ],
         files: [
           `src/components/${kebab}/${kebab}.tsx`,
@@ -775,7 +762,7 @@ function computeFigmaToCodeDiff(payload = {}) {
           `src/components/${kebab}/${kebab}.scss`,
           `src/components/${kebab}/${kebab}.dart`,
           `src/components/${kebab}/${kebab}.md`,
-          `src/app/pages/${pageName}/${pageName}.tsx`
+          `src/app/pages/component-ui/${pageName}/${pageName}.tsx`
         ]
       });
     } else {
@@ -807,6 +794,7 @@ function computeFigmaToCodeDiff(payload = {}) {
         pendingChanges.push({
           id: comp.id,
           slug: kebab,
+          kind: 'component',
           itemType: 'component',
           sourceFileKey: incomingFileKey,
           sourceFileName: fileName,
@@ -825,8 +813,124 @@ function computeFigmaToCodeDiff(payload = {}) {
     }
   }
 
-  // 3. Check Figma Pages (top-level frames/screens) for Add / Update
-  const syncablePages = buildSyncableFigmaPages(payload, seenKebabs, incomingFileKey, fileSlug, syncState);
+  // 2b. Check Figma UI Screens (kind: "screen", top-level FRAMEs that are NOT COMPONENT / COMPONENT_SET)
+  //     Screens NEVER live in src/components/; they generate dedicated src/app/pages/<ScreenName>Page/ bundles.
+  const incomingScreens = Array.isArray(payload?.screens) ? payload.screens : [];
+  const existingSyncedScreens = screenGenerator.loadSyncedScreens().screens;
+  const existingScreenBySlug = new Map(existingSyncedScreens.map((s) => [s.slug, s]));
+  const seenScreenSlugs = new Set();
+  const coveredScreenPageNames = new Set();
+
+  const dedupedScreens = new Map();
+  for (const scr of incomingScreens) {
+    if (!scr || !scr.name) continue;
+    const isolated = resolveIsolatedScreenSlug(
+      scr.name,
+      incomingFileKey,
+      fileSlug,
+      existingSyncedScreens,
+      seenKebabs
+    );
+    if (!isolated.slug) continue;
+    if (!dedupedScreens.has(isolated.slug)) {
+      dedupedScreens.set(isolated.slug, {
+        ...scr,
+        slug: isolated.slug,
+        wasNamespaced: isolated.namespaced
+      });
+    }
+    const figPageLabel = String(scr.figmaPageName || scr.pageName || '').trim().toLowerCase();
+    if (figPageLabel) coveredScreenPageNames.add(figPageLabel);
+  }
+
+  for (const [slug, scr] of dedupedScreens.entries()) {
+    seenScreenSlugs.add(slug);
+    const pascal = codeGenerator.toPascalCase(slug);
+    const pageName = `${pascal}Page`;
+    const figmaPageName = scr.figmaPageName || scr.pageName || 'Page 1';
+    const width = Math.round(scr.width || 360);
+    const height = Math.round(scr.height || 760);
+    const prevScreen = existingScreenBySlug.get(slug);
+    const pageDir = path.join(screenPagesDir, pageName);
+    const hasScreenFiles =
+      fs.existsSync(path.join(pageDir, `${pageName}.tsx`)) &&
+      fs.existsSync(path.join(pageDir, `${pascal}Screen.tsx`)) &&
+      fs.existsSync(path.join(pageDir, `${pageName}.scss`)) &&
+      fs.existsSync(path.join(pageDir, `${pageName}.html`)) &&
+      fs.existsSync(path.join(pageDir, `${pageName}.dart`));
+    const nextHash = computeScreenHash(scr, slug);
+
+    if (!prevScreen || !hasScreenFiles) {
+      const namespaceNote = scr.wasNamespaced ? ` (isolated from "${fileName}")` : '';
+      pendingChanges.push({
+        id: `screen:${scr.id || slug}`,
+        slug,
+        kind: 'screen',
+        itemType: 'screen',
+        sourceFileKey: incomingFileKey,
+        sourceFileName: fileName,
+        componentName: scr.name,
+        pageName,
+        figmaPageName,
+        width,
+        height,
+        action: 'add',
+        direction: 'figma-to-code',
+        title: `Add UI Screen: ${scr.name} (${pageName})`,
+        summary: `${slug}: generate dedicated UI screen page in src/app/pages/screen-ui/${pageName}/ (${width}×${height}) from "${fileName} / ${figmaPageName}"${namespaceNote}`,
+        details: [
+          `Source: Figma "${fileName} / ${figmaPageName}" (${width}×${height} frame)`,
+          `Create ${pascal}Screen.tsx, ${pageName}.scss, ${pageName}.html, ${pageName}.dart & ${pageName}.tsx`,
+          `Register under PAGES & SCREENS in sidebar (#${slug}) — placed in src/app/pages/screen-ui/`
+        ],
+        files: [
+          `src/app/pages/screen-ui/${pageName}/${pascal}Screen.tsx`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.scss`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.html`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.dart`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.tsx`
+        ]
+      });
+    } else if (prevScreen.hash !== nextHash) {
+      pendingChanges.push({
+        id: `screen:${scr.id || slug}`,
+        slug,
+        kind: 'screen',
+        itemType: 'screen',
+        sourceFileKey: incomingFileKey,
+        sourceFileName: fileName,
+        componentName: scr.name,
+        pageName,
+        figmaPageName,
+        width,
+        height,
+        action: 'update',
+        direction: 'figma-to-code',
+        title: `Update UI Screen: ${scr.name} (${pageName})`,
+        summary: `${slug}: update ${pageName} (${width}×${height}) in src/app/pages/screen-ui/ from "${fileName} / ${figmaPageName}"`,
+        details: [
+          `Updated Figma screen frame "${scr.name}" (${width}×${height}) in "${fileName} / ${figmaPageName}"`,
+          `Regenerate ${pascal}Screen.tsx, ${pageName}.scss, ${pageName}.html & ${pageName}.dart`
+        ],
+        files: [
+          `src/app/pages/screen-ui/${pageName}/${pascal}Screen.tsx`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.scss`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.html`,
+          `src/app/pages/screen-ui/${pageName}/${pageName}.dart`
+        ]
+      });
+    }
+  }
+
+  // 3. Check remaining Figma Pages (non-screen overview pages) for Add / Update
+  const syncablePages = buildSyncableFigmaPages(
+    payload,
+    new Set([...seenKebabs, ...seenScreenSlugs]),
+    incomingFileKey,
+    fileSlug,
+    syncState,
+    coveredScreenPageNames
+  );
   const existingSyncedPages = loadSyncedPages().pages;
   const existingPageBySlug = new Map(existingSyncedPages.map((p) => [p.slug, p]));
   const seenPageSlugs = new Set();
@@ -834,7 +938,7 @@ function computeFigmaToCodeDiff(payload = {}) {
   for (const figPage of syncablePages) {
     seenPageSlugs.add(figPage.slug);
     const prevPage = existingPageBySlug.get(figPage.slug);
-    const pageTsxPath = path.join(pagesDir, figPage.pageName, `${figPage.pageName}.tsx`);
+    const pageTsxPath = path.join(screenPagesDir, figPage.pageName, `${figPage.pageName}.tsx`);
     const pageFileExists = fs.existsSync(pageTsxPath);
 
     if (!prevPage || !pageFileExists) {
@@ -853,10 +957,10 @@ function computeFigmaToCodeDiff(payload = {}) {
         details: [
           `Figma page "${figPage.name}" in "${fileName}" (${figPage.frameCount} top-level frame(s))`,
           `Frames: ${figPage.frames.slice(0, 4).map((f) => `${f.name} (${f.width}×${f.height})`).join(', ')}`,
-          `Scaffold src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx & register in sidebar`
+          `Scaffold src/app/pages/screen-ui/${figPage.pageName}/${figPage.pageName}.tsx & register in sidebar`
         ],
         files: [
-          `src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx`,
+          `src/app/pages/screen-ui/${figPage.pageName}/${figPage.pageName}.tsx`,
           'src/figma/syncedPages.json'
         ]
       });
@@ -878,7 +982,7 @@ function computeFigmaToCodeDiff(payload = {}) {
           `Frames: ${figPage.frames.slice(0, 4).map((f) => `${f.name} (${f.width}×${f.height})`).join(', ')}`
         ],
         files: [
-          `src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx`,
+          `src/app/pages/screen-ui/${figPage.pageName}/${figPage.pageName}.tsx`,
           'src/figma/syncedPages.json'
         ]
       });
@@ -922,6 +1026,7 @@ function computeFigmaToCodeDiff(payload = {}) {
         pendingChanges.push({
           id: `delete:${folderKebab}`,
           slug: folderKebab,
+          kind: 'component',
           itemType: 'component',
           sourceFileKey: incomingFileKey,
           sourceFileName: fileName,
@@ -933,12 +1038,45 @@ function computeFigmaToCodeDiff(payload = {}) {
           summary: `${folderKebab}: remove src/components/${folderKebab}/ & ${pageName} because it was deleted in "${fileName}"`,
           details: [
             `Delete folder src/components/${folderKebab}/ and remove export from src/components/index.ts`,
-            `Delete portal page src/app/pages/${pageName}/ and remove from sidebar`
+            `Delete component page src/app/pages/component-ui/${pageName}/ and remove from sidebar`
           ],
           files: [
             `src/components/${folderKebab}/`,
-            `src/app/pages/${pageName}/`,
+            `src/app/pages/component-ui/${pageName}/`,
             'src/components/index.ts'
+          ]
+        });
+      }
+    }
+  }
+
+  // Scoped deletions for UI Screens owned by this fileKey (ONLY when full scan includes screens[])
+  if (isFullScan && Array.isArray(payload?.screens)) {
+    for (const prevScreen of existingSyncedScreens) {
+      if (prevScreen.fileKey !== incomingFileKey) continue;
+      if (!seenScreenSlugs.has(prevScreen.slug)) {
+        pendingChanges.push({
+          id: `delete-screen:${prevScreen.slug}`,
+          slug: prevScreen.slug,
+          kind: 'screen',
+          itemType: 'screen',
+          sourceFileKey: incomingFileKey,
+          sourceFileName: fileName,
+          componentName: prevScreen.name,
+          pageName: prevScreen.pageName,
+          figmaPageName: prevScreen.figmaPageName,
+          width: prevScreen.width,
+          height: prevScreen.height,
+          action: 'delete',
+          direction: 'figma-to-code',
+          title: `Delete UI Screen: ${prevScreen.name} (${prevScreen.pageName})`,
+          summary: `${prevScreen.slug}: remove ${prevScreen.pageName} because screen "${prevScreen.name}" was deleted in "${fileName}"`,
+          details: [
+            `Delete screen folder src/app/pages/screen-ui/${prevScreen.pageName}/ and unregister from src/figma/syncedScreens.json`
+          ],
+          files: [
+            `src/app/pages/screen-ui/${prevScreen.pageName}/`,
+            'src/figma/syncedScreens.json'
           ]
         });
       }
@@ -963,10 +1101,10 @@ function computeFigmaToCodeDiff(payload = {}) {
           title: `Delete Figma Page: ${prevPage.name} (${prevPage.pageName})`,
           summary: `${prevPage.slug}: remove ${prevPage.pageName} because page "${prevPage.name}" was removed in "${fileName}"`,
           details: [
-            `Delete portal page src/app/pages/${prevPage.pageName}/ and unregister from src/figma/syncedPages.json`
+            `Delete screen page src/app/pages/screen-ui/${prevPage.pageName}/ and unregister from src/figma/syncedPages.json`
           ],
           files: [
-            `src/app/pages/${prevPage.pageName}/`,
+            `src/app/pages/screen-ui/${prevPage.pageName}/`,
             'src/figma/syncedPages.json'
           ]
         });
@@ -1137,7 +1275,8 @@ function inspectCodeVsFigmaComponentChanges(kebab, parsedCode, canvasComp, syncS
 function computeCodeToFigmaDiff(payload = {}) {
   const pendingChanges = [];
   const componentsDir = getComponentsDir();
-  const pagesDir = getPagesDir();
+  const componentPagesDir = getComponentPagesDir();
+  const screenPagesDir = getScreenPagesDir();
 
   // First ensure any newly created/copied raw folders in src/components/ (e.g. "button copy", "new-card")
   // are normalized to kebab-case with their 5-file bundle and <ComponentName>Page scaffolded!
@@ -1209,8 +1348,8 @@ function computeCodeToFigmaDiff(payload = {}) {
     const pascal = codeGenerator.toPascalCase(kebab);
     const pageName = `${pascal}Page`;
     const pageExists = kebab === 'button'
-      ? fs.existsSync(path.join(pagesDir, 'ButtonPage'))
-      : fs.existsSync(path.join(pagesDir, pageName));
+      ? fs.existsSync(path.join(componentPagesDir, 'ButtonPage'))
+      : fs.existsSync(path.join(componentPagesDir, pageName));
     const compFolderExists = localFolders.has(kebab);
     const wasTrackedInState = stateByKebab.has(kebab);
 
@@ -1234,11 +1373,11 @@ function computeCodeToFigmaDiff(payload = {}) {
         summary: `${kebab}: remove from Figma canvas${figmaPageName ? ` (page "${figmaPageName}")` : ''} because it was deleted in local code`,
         details: [
           `Remove "${displayCompName}" component/frame${figmaPageName ? ` & page "${figmaPageName}"` : ''} from Figma canvas`,
-          `Clean up any remaining references in src/components/index.ts & src/app/pages/${pageName}`
+          `Clean up any remaining references in src/components/index.ts & src/app/pages/component-ui/${pageName}`
         ],
         files: [
           `src/components/${kebab}/`,
-          `src/app/pages/${pageName}/`,
+          `src/app/pages/component-ui/${pageName}/`,
           'src/components/index.ts'
         ]
       });
@@ -1284,7 +1423,7 @@ function computeCodeToFigmaDiff(payload = {}) {
           `src/components/${kebab}/${kebab}.scss`,
           `src/components/${kebab}/${kebab}.dart`,
           `src/components/${kebab}/${kebab}.md`,
-          `src/app/pages/${pageName}/${pageName}.tsx`
+          `src/app/pages/component-ui/${pageName}/${pageName}.tsx`
         ]
       });
       continue;
@@ -1391,6 +1530,8 @@ module.exports = {
   ensureFileRecordInState,
   getOwnerFileKeyForComponent,
   resolveIsolatedComponentSlug,
+  resolveIsolatedScreenSlug,
+  computeScreenHash,
   buildSyncableFigmaPages,
   readComponentBundleSnapshot,
   computeConciseDiff,

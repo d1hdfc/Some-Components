@@ -10,20 +10,31 @@ const cliSync = require('./cli-sync.cjs');
 const codeGenerator = require('./code-generator.cjs');
 const codeParser = require('./code-parser.cjs');
 const appPageGenerator = require('./app-page-generator.cjs');
+const screenGenerator = require('./screen-generator.cjs');
 const gitSync = require('./git-sync.cjs');
 const syncDiffEngine = require('./sync-diff-engine.cjs');
+const {
+  BALANCED_CSS_VALUE_RE_SRC,
+  readJsonSafe,
+  writeJsonSafe,
+  loadSyncState,
+  saveSyncState,
+  rgbObjToHex,
+  colorsAreDifferent,
+  parseVariantString
+} = require('./sync-utils.cjs');
 
 const PORT = Number(process.env.PORT || 3055);
 const HOST = process.env.HOST || '0.0.0.0';
-const POLL_INTERVAL_MS = Number(process.env.SYNC_POLL_INTERVAL_MS || 30_000);
 // When "false", Figma edits on existing components only refresh <component>.md docs and
 // never rewrite component code (.scss / .tsx / .types.ts / .dart). New components are still scaffolded.
 const SYNC_CODE_UPDATES = String(process.env.SYNC_CODE_UPDATES ?? 'true').toLowerCase() !== 'false';
 
 const getComponentsDir = () => path.join(process.cwd(), 'src', 'components');
 const getPagesDir = () => path.join(process.cwd(), 'src', 'app', 'pages');
+const getComponentPagesDir = () => path.join(getPagesDir(), 'component-ui');
+const getScreenPagesDir = () => path.join(getPagesDir(), 'screen-ui');
 const getTokensVariablesDir = () => path.join(process.cwd(), 'src', 'tokens', 'variables');
-const getStateFile = () => path.join(process.cwd(), '.sync-state.json');
 const getProjectsConfigFile = () => path.join(process.cwd(), '.sync-projects.json');
 
 const PRIMARY_PROJECT_DIR = 'D:\\HDFC\\Some Components';
@@ -52,14 +63,8 @@ const PROJECT_REGISTRY = [
 ];
 
 function loadProjectOverrides() {
-  const cfgPath = getProjectsConfigFile();
-  if (fs.existsSync(cfgPath)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-      if (parsed && typeof parsed === 'object') return parsed;
-    } catch { /* ignore */ }
-  }
-  return {};
+  const parsed = readJsonSafe(getProjectsConfigFile(), {});
+  return parsed && typeof parsed === 'object' ? parsed : {};
 }
 
 function saveProjectOverride(fileKey, patch = {}) {
@@ -70,9 +75,7 @@ function saveProjectOverride(fileKey, patch = {}) {
     ...patch,
     updatedAt: new Date().toISOString()
   };
-  try {
-    fs.writeFileSync(getProjectsConfigFile(), JSON.stringify(all, null, 2), 'utf8');
-  } catch { /* ignore */ }
+  writeJsonSafe(getProjectsConfigFile(), all);
   return all[fileKey];
 }
 
@@ -160,49 +163,8 @@ let lastCanvasPayload = null;
 let lastPendingDiff = { direction: null, items: [], payload: null };
 
 // ==========================================
-// State & Color/Scale Token Helpers
+// Color/Scale Token Helpers (shared helpers imported from sync-utils.cjs)
 // ==========================================
-
-function loadSyncState() {
-  const sf = getStateFile();
-  if (fs.existsSync(sf)) {
-    try {
-      return JSON.parse(fs.readFileSync(sf, 'utf8'));
-    } catch {
-      // ignore
-    }
-  }
-  return { version: null, components: {} };
-}
-
-function saveSyncState(state) {
-  try {
-    fs.writeFileSync(getStateFile(), JSON.stringify(state, null, 2), 'utf8');
-  } catch {
-    // ignore
-  }
-}
-
-function rgbObjToHex(rgb) {
-  if (!rgb || typeof rgb.r !== 'number') return null;
-  const toByte = (c) => Math.round(Math.max(0, Math.min(1, c || 0)) * 255);
-  const toHex = (n) => n.toString(16).padStart(2, '0');
-  return `#${toHex(toByte(rgb.r))}${toHex(toByte(rgb.g))}${toHex(toByte(rgb.b))}`.toUpperCase();
-}
-
-function colorsAreDifferent(hexA, hexB) {
-  if (!hexA || !hexB) return false;
-  const cleanA = hexA.replace('#', '').toUpperCase();
-  const cleanB = hexB.replace('#', '').toUpperCase();
-  if (cleanA === cleanB) return false;
-  const rA = parseInt(cleanA.slice(0, 2), 16);
-  const gA = parseInt(cleanA.slice(2, 4), 16);
-  const bA = parseInt(cleanA.slice(4, 6), 16);
-  const rB = parseInt(cleanB.slice(0, 2), 16);
-  const gB = parseInt(cleanB.slice(2, 4), 16);
-  const bB = parseInt(cleanB.slice(4, 6), 16);
-  return Math.abs(rA - rB) > 2 || Math.abs(gA - gB) > 2 || Math.abs(bA - bB) > 2;
-}
 
 /**
  * Convert any numeric px value into a valid token variable from src/tokens/variables/
@@ -375,7 +337,7 @@ function setTokenInScssFile(filePath, tokenKey, newTokenVarValue) {
   if (!fs.existsSync(filePath)) return false;
   let content = fs.readFileSync(filePath, 'utf8');
   const escapedKey = tokenKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const entryRegex = new RegExp(`(["']${escapedKey}["']\\s*:\\s*)((?:var\\([^)]*\\)|rgba?\\([^)]*\\)|[^,\\r\\n()])+)`, 'g');
+  const entryRegex = new RegExp(`(["']${escapedKey}["']\\s*:\\s*)(${BALANCED_CSS_VALUE_RE_SRC})`, 'g');
   let changed = false;
   content = content.replace(entryRegex, (fullMatch, prefix, oldVal) => {
     const cleanOld = oldVal.trim();
@@ -407,7 +369,7 @@ function updateScssTokenMapFile(filePath, incomingMap) {
   for (const [rawKey, newVal] of Object.entries(incomingMap)) {
     if (!newVal || typeof newVal !== 'string') continue;
     const escapedKey = rawKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const entryRegex = new RegExp(`(["']${escapedKey}["']\\s*:\\s*)((?:var\\([^)]*\\)|rgba?\\([^)]*\\)|[^,\\r\\n()])+)`, 'g');
+    const entryRegex = new RegExp(`(["']${escapedKey}["']\\s*:\\s*)(${BALANCED_CSS_VALUE_RE_SRC})`, 'g');
     content = content.replace(entryRegex, (fullMatch, prefix, oldVal) => {
       const cleanOld = oldVal.trim();
       const cleanNew = newVal.trim();
@@ -433,7 +395,7 @@ function updateScssTokenMapFile(filePath, incomingMap) {
 function updateComponentScssMapProperty(scssPath, sizeOrVariantKey, propName, newTokenVar) {
   if (!fs.existsSync(scssPath)) return false;
   let content = fs.readFileSync(scssPath, 'utf8');
-  const blockRe = new RegExp(`(\\b${sizeOrVariantKey}\\s*:\\s*\\([\\s\\S]*?\\b${propName}\\s*:\\s*)((?:var\\([^)]*\\)|rgba?\\([^)]*\\)|[^,\\r\\n()])+)`, 'i');
+  const blockRe = new RegExp(`(\\b${sizeOrVariantKey}\\s*:\\s*\\([\\s\\S]*?\\b${propName}\\s*:\\s*)(${BALANCED_CSS_VALUE_RE_SRC})`, 'i');
   const match = content.match(blockRe);
   if (!match) return false;
   const currentVal = match[2].trim();
@@ -465,17 +427,6 @@ function updateComponentScssMapProperty(scssPath, sizeOrVariantKey, propName, ne
   suppressWatcherUntil = Date.now() + 2500;
   fs.writeFileSync(scssPath, content, 'utf8');
   return true;
-}
-
-function parseVariantString(name) {
-  const props = {};
-  for (const part of String(name || '').split(',')) {
-    const eq = part.indexOf('=');
-    if (eq > 0) {
-      props[part.slice(0, eq).trim().toLowerCase()] = part.slice(eq + 1).trim().toLowerCase();
-    }
-  }
-  return props;
 }
 
 function applyCanvasComponentEditsToCode(compNode, semanticsPath, fallbackPageName = '') {
@@ -653,7 +604,7 @@ function buildFileDiffObjects(kebab, pageName, beforeBundle, afterBundle, action
     { rel: `src/components/${kebab}/${kebab}.scss`, ext: 'scss', key: 'scss' },
     { rel: `src/components/${kebab}/${kebab}.dart`, ext: 'dart', key: 'dart' },
     { rel: `src/components/${kebab}/${kebab}.md`, ext: 'md', key: 'md' },
-    { rel: `src/app/pages/${pageName}/${pageName}.tsx`, ext: 'tsx', key: 'pageTsx' }
+    { rel: `src/app/pages/component-ui/${pageName}/${pageName}.tsx`, ext: 'tsx', key: 'pageTsx' }
   ];
 
   for (const p of pairs) {
@@ -830,6 +781,8 @@ function applyFigmaLivePayload(payload, options = {}) {
     const dedupedByKebab = new Map();
     for (const comp of payload.components) {
       if (!comp || !comp.id || !comp.name) continue;
+      if (comp.kind === 'screen') continue;
+      if (comp.type && comp.type !== 'COMPONENT' && comp.type !== 'COMPONENT_SET') continue;
       const isolated = syncDiffEngine.resolveIsolatedComponentSlug(comp.name, incomingFileKey, incomingFileSlug, syncState);
       const kebab = isolated.slug;
       if (!kebab || kebab === 'assets') continue;
@@ -913,7 +866,7 @@ function applyFigmaLivePayload(payload, options = {}) {
           details: pendingDiffMap.get(kebab)?.details || [
             `Source Figma file: "${incomingFileName}" (${incomingFileKey})`,
             `Scaffolded src/components/${kebab}/${kebab}.tsx, .types.ts, .scss, .dart, .md`,
-            `Scaffolded portal page src/app/pages/${pageName}/${pageName}.tsx and registered in sidebar`
+            `Scaffolded component page src/app/pages/component-ui/${pageName}/${pageName}.tsx and registered in sidebar`
           ],
           files: buildFileDiffObjects(kebab, pageName, beforeBundle, afterBundle, 'added')
         });
@@ -1069,7 +1022,7 @@ function applyFigmaLivePayload(payload, options = {}) {
           summary,
           details: [
             `Removed folder src/components/${delKebab}/ and cleaned export in src/components/index.ts`,
-            `Removed portal page src/app/pages/${pageName}/`
+            `Removed component page src/app/pages/component-ui/${pageName}/`
           ],
           files: buildFileDiffObjects(delKebab, pageName, beforeBundle, null, 'deleted')
         });
@@ -1086,14 +1039,194 @@ function applyFigmaLivePayload(payload, options = {}) {
     }
   }
 
-  // 3b. Apply Synced Figma Pages (top-level frames/screens) -> src/figma/syncedPages.json + src/app/pages/<PageName>Page/
+  // 3a. Apply Synced Figma UI Screens (kind: "screen") -> src/app/pages/screen-ui/<ScreenName>Page/ (NEVER src/components/ or component-ui/)
+  const seenScreenSlugs = new Set();
+  const coveredScreenPageNames = new Set();
+  if (Array.isArray(payload.screens)) {
+    const existingSyncedScreens = screenGenerator.loadSyncedScreens().screens;
+    const existingScreenMap = new Map(existingSyncedScreens.map((s) => [s.slug, s]));
+    const dedupedScreens = new Map();
+
+    for (const scr of payload.screens) {
+      if (!scr || !scr.name) continue;
+      const isolated = syncDiffEngine.resolveIsolatedScreenSlug(
+        scr.name,
+        incomingFileKey,
+        incomingFileSlug,
+        existingSyncedScreens,
+        seenKebabs
+      );
+      if (!isolated.slug) continue;
+      if (!dedupedScreens.has(isolated.slug)) {
+        dedupedScreens.set(isolated.slug, { ...scr, slug: isolated.slug });
+      }
+      const figPageLabel = String(scr.figmaPageName || scr.pageName || '').trim().toLowerCase();
+      if (figPageLabel) coveredScreenPageNames.add(figPageLabel);
+    }
+
+    for (const [slug, scr] of dedupedScreens.entries()) {
+      seenScreenSlugs.add(slug);
+      if (targetSlugs && !targetSlugs.has(slug)) continue;
+
+      const prevScreen = existingScreenMap.get(slug);
+      const nextHash = syncDiffEngine.computeScreenHash(scr, slug);
+      const isNewScreen = !prevScreen;
+      const pascal = codeGenerator.toPascalCase(slug);
+      const pageName = `${pascal}Page`;
+      const pageDir = path.join(getScreenPagesDir(), pageName);
+      const missingFiles = !fs.existsSync(path.join(pageDir, `${pascal}Screen.tsx`)) ||
+        !fs.existsSync(path.join(pageDir, `${pageName}.tsx`));
+      const isChangedScreen = isNewScreen || missingFiles || prevScreen.hash !== nextHash;
+
+      suppressWatcherUntil = Date.now() + 3000;
+      const genRes = screenGenerator.generateScreenFiles({
+        ...scr,
+        slug,
+        figmaPageName: scr.figmaPageName || scr.pageName || 'Page 1',
+        fileKey: incomingFileKey,
+        rawFileKey: payload.rawFileKey || (incomingFileKey.startsWith('local:') ? null : incomingFileKey),
+        fileName: incomingFileName,
+        fileSlug: incomingFileSlug
+      });
+
+      const fileRec = syncDiffEngine.ensureFileRecordInState(syncState, {
+        fileKey: incomingFileKey,
+        fileName: incomingFileName,
+        fileSlug: incomingFileSlug
+      });
+      if (!Array.isArray(fileRec.screenSlugs)) fileRec.screenSlugs = [];
+      if (!fileRec.screenSlugs.includes(slug)) {
+        fileRec.screenSlugs.push(slug);
+      }
+
+      if (isChangedScreen && genRes) {
+        if (isNewScreen) createdCount++;
+        else updatedCount++;
+        const actionWord = isNewScreen ? 'added' : 'updated';
+        const figmaPageLabel = scr.figmaPageName || scr.pageName || 'Page 1';
+        const width = Math.round(scr.width || 360);
+        const height = Math.round(scr.height || 760);
+        const summary = pendingDiffMap.get(slug)?.summary ||
+          `${slug}: ${isNewScreen ? 'created' : 'updated'} UI Screen ${pageName} (${width}×${height}) from "${incomingFileName} / ${figmaPageLabel}"`;
+        updatesList.push({
+          slug,
+          kind: 'screen',
+          componentName: scr.name,
+          pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          action: actionWord,
+          direction: 'figma-to-code',
+          summary,
+          timestamp: nowIso
+        });
+        historyEntries.push({
+          id: `sync-screen-${slug}-${Date.now()}`,
+          timestamp: nowIso,
+          direction: 'figma-to-code',
+          action: actionWord,
+          kind: 'screen',
+          slug,
+          componentName: scr.name,
+          pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          summary,
+          details: [
+            `Figma Screen: "${scr.name}" (${width}×${height}) in "${incomingFileName} / ${figmaPageLabel}"`,
+            `Generated ${pascal}Screen.tsx, ${pageName}.scss, ${pageName}.html, ${pageName}.dart & ${pageName}.tsx in src/app/pages/screen-ui/${pageName}/`
+          ],
+          files: [
+            {
+              path: `src/app/pages/screen-ui/${pageName}/${pascal}Screen.tsx`,
+              ext: 'tsx',
+              action: actionWord,
+              diff: `+ Generated interactive React Screen ${pascal}Screen (${width}×${height})`
+            },
+            {
+              path: `src/app/pages/screen-ui/${pageName}/${pageName}.scss`,
+              ext: 'scss',
+              action: actionWord,
+              diff: `+ Generated token-bound stylesheet ${pageName}.scss`
+            },
+            {
+              path: `src/app/pages/screen-ui/${pageName}/${pageName}.html`,
+              ext: 'html',
+              action: actionWord,
+              diff: `+ Generated semantic HTML markup ${pageName}.html`
+            },
+            {
+              path: `src/app/pages/screen-ui/${pageName}/${pageName}.dart`,
+              ext: 'dart',
+              action: actionWord,
+              diff: `+ Generated Flutter screen widget ${pageName}.dart`
+            }
+          ]
+        });
+      }
+    }
+
+    // Scoped deletion for removed UI Screens belonging ONLY to incomingFileKey
+    if (Boolean(payload.isFullScan)) {
+      for (const prevScreen of existingSyncedScreens) {
+        if (prevScreen.fileKey !== incomingFileKey) continue;
+        if (seenScreenSlugs.has(prevScreen.slug)) continue;
+        if (targetSlugs && !targetSlugs.has(prevScreen.slug)) continue;
+
+        suppressWatcherUntil = Date.now() + 2500;
+        screenGenerator.removeSyncedScreen(prevScreen.slug);
+        if (syncState.files?.[incomingFileKey]?.screenSlugs) {
+          syncState.files[incomingFileKey].screenSlugs = syncState.files[incomingFileKey].screenSlugs.filter((s) => s !== prevScreen.slug);
+        }
+        deletedCount++;
+        const summary = `${prevScreen.slug}: removed UI Screen ${prevScreen.pageName} because it was deleted in "${incomingFileName}"`;
+        updatesList.push({
+          slug: prevScreen.slug,
+          kind: 'screen',
+          componentName: prevScreen.name,
+          pageName: prevScreen.pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          action: 'deleted',
+          direction: 'figma-to-code',
+          summary,
+          timestamp: nowIso
+        });
+        historyEntries.push({
+          id: `sync-del-screen-${prevScreen.slug}-${Date.now()}`,
+          timestamp: nowIso,
+          direction: 'figma-to-code',
+          action: 'deleted',
+          kind: 'screen',
+          slug: prevScreen.slug,
+          componentName: prevScreen.name,
+          pageName: prevScreen.pageName,
+          fileKey: incomingFileKey,
+          fileName: incomingFileName,
+          summary,
+          details: [`Deleted src/app/pages/screen-ui/${prevScreen.pageName}/ and unregistered from src/figma/syncedScreens.json`],
+          files: [
+            {
+              path: `src/app/pages/screen-ui/${prevScreen.pageName}/${prevScreen.pageName}.tsx`,
+              ext: 'tsx',
+              action: 'deleted',
+              diff: `- Deleted UI Screen ${prevScreen.pageName}`
+            }
+          ]
+        });
+      }
+    }
+  }
+
+  // 3b. Apply Synced Figma Pages (top-level non-screen overview pages) -> src/figma/syncedPages.json + src/app/pages/screen-ui/<PageName>Page/
   if (Array.isArray(payload.pages)) {
     const syncablePages = syncDiffEngine.buildSyncableFigmaPages(
       payload,
-      seenKebabs,
+      new Set([...seenKebabs, ...seenScreenSlugs]),
       incomingFileKey,
       incomingFileSlug,
-      syncState
+      syncState,
+      coveredScreenPageNames
     );
     const existingSynced = syncDiffEngine.loadSyncedPages().pages;
     const existingPageMap = new Map(existingSynced.map((p) => [p.slug, p]));
@@ -1154,7 +1287,7 @@ function applyFigmaLivePayload(payload, options = {}) {
           ],
           files: [
             {
-              path: `src/app/pages/${figPage.pageName}/${figPage.pageName}.tsx`,
+              path: `src/app/pages/screen-ui/${figPage.pageName}/${figPage.pageName}.tsx`,
               ext: 'tsx',
               action: actionWord,
               diff: `+ Generated Figma Screen Page ${figPage.pageName} (${figPage.frameCount} frame(s))`
@@ -1173,7 +1306,7 @@ function applyFigmaLivePayload(payload, options = {}) {
 
         suppressWatcherUntil = Date.now() + 2500;
         syncDiffEngine.removeSyncedFigmaPage(prevPage.slug);
-        const pageDir = path.join(getPagesDir(), prevPage.pageName);
+        const pageDir = path.join(getScreenPagesDir(), prevPage.pageName);
         if (fs.existsSync(pageDir)) {
           fs.rmSync(pageDir, { recursive: true, force: true });
         }
@@ -1204,10 +1337,10 @@ function applyFigmaLivePayload(payload, options = {}) {
           fileKey: incomingFileKey,
           fileName: incomingFileName,
           summary,
-          details: [`Deleted src/app/pages/${prevPage.pageName}/ and cleaned src/figma/syncedPages.json`],
+          details: [`Deleted src/app/pages/screen-ui/${prevPage.pageName}/ and cleaned src/figma/syncedPages.json`],
           files: [
             {
-              path: `src/app/pages/${prevPage.pageName}/${prevPage.pageName}.tsx`,
+              path: `src/app/pages/screen-ui/${prevPage.pageName}/${prevPage.pageName}.tsx`,
               ext: 'tsx',
               action: 'deleted',
               diff: `- Deleted Figma Screen Page ${prevPage.pageName}`
@@ -1266,7 +1399,8 @@ function syncComponentDocs(payload) {
   const byKebab = new Map();
   const collect = (node) => {
     if (!node || !node.name || String(node.name).includes('=')) return;
-    if (node.type && node.type !== 'COMPONENT' && node.type !== 'COMPONENT_SET' && node.type !== 'FRAME') return;
+    if (node.kind === 'screen') return;
+    if (node.type && node.type !== 'COMPONENT' && node.type !== 'COMPONENT_SET') return;
     const kebab = codeGenerator.toKebabCase(node.name);
     if (!kebab || kebab === 'assets') return;
     // Skip unhydrated state records that have no serialized layout/variant properties
@@ -1745,7 +1879,7 @@ function executeSurgicalCodeToFigmaSync(confirmedItems, project) {
           path: `src/components/${kebab}/`,
           ext: 'tsx',
           action: 'deleted',
-          diff: `- Deleted component folder src/components/${kebab}/ and page src/app/pages/${pageName}/`
+          diff: `- Deleted component folder src/components/${kebab}/ and page src/app/pages/component-ui/${pageName}/`
         });
       }
 
@@ -1979,177 +2113,6 @@ async function triggerCodeToFigmaSync(componentFolder, action = 'update', projec
       // Ignore if dev resource exists or file unavailable on REST API
     }
   }
-}
-
-// ==========================================
-// Code Watcher (Code to Figma)
-// ==========================================
-
-function setupCodeWatcherForProject(projectDir) {
-  const componentsDir = path.join(projectDir, 'src', 'components');
-  const tokensVariablesDir = path.join(projectDir, 'src', 'tokens', 'variables');
-  const pagesDir = path.join(projectDir, 'src', 'app', 'pages');
-
-  if (!fs.existsSync(componentsDir)) return;
-
-  console.log(`[CodeWatcher] Watching for local component changes in: ${componentsDir}`);
-
-  const debounceTimers = new Map();
-  let knownComponentFolders = new Set(
-    fs.readdirSync(componentsDir, { withFileTypes: true })
-      .filter(d => d.isDirectory() && d.name !== 'assets')
-      .map(d => d.name)
-  );
-
-  // Also scan every 1.5s for pasted/renamed/deleted folders (since Windows fs.watch misses copy-pasted folder trees)
-  setInterval(() => {
-    if (Date.now() < suppressWatcherUntil) return;
-    if (!fs.existsSync(componentsDir)) return;
-
-    const currentRawFolders = fs.readdirSync(componentsDir, { withFileTypes: true })
-      .filter(d => d.isDirectory() && d.name !== 'assets')
-      .map(d => d.name);
-
-    const currentSet = new Set(currentRawFolders);
-
-    // 1. Detect newly added or renamed folders (e.g. "button copy")
-    for (const rawFolder of currentRawFolders) {
-      if (!knownComponentFolders.has(rawFolder)) {
-        suppressWatcherUntil = Date.now() + 2500;
-        process.chdir(projectDir);
-        const normalized = codeGenerator.normalizeSingleComponentFolder(rawFolder) || rawFolder;
-        knownComponentFolders.delete(rawFolder);
-        knownComponentFolders.add(normalized);
-        console.log(`[CodeWatcher] ADDED: New component folder "${rawFolder}" -> normalized to "src/components/${normalized}" & syncing to Figma`);
-        triggerCodeToFigmaSync(normalized, 'create', projectDir);
-      }
-    }
-
-    // 2. Detect deleted folders
-    for (const prevFolder of Array.from(knownComponentFolders)) {
-      if (!currentSet.has(prevFolder) && !fs.existsSync(path.join(componentsDir, prevFolder))) {
-        knownComponentFolders.delete(prevFolder);
-        console.log(`[CodeWatcher] DELETED: Component folder "src/components/${prevFolder}" removed locally -> syncing deletion to Figma`);
-        triggerCodeToFigmaSync(prevFolder, 'delete', projectDir);
-      }
-    }
-  }, 1500);
-
-  fs.watch(componentsDir, { recursive: true }, (eventType, filename) => {
-    if (Date.now() < suppressWatcherUntil) return;
-    if (!filename) return;
-
-    if (filename.includes('.git') || filename.includes('node_modules') || filename.endsWith('.tmp') || filename.endsWith('.__tmp__') || filename.endsWith('.md')) {
-      return;
-    }
-
-    const parts = filename.split(/[/\\]/);
-    const componentFolder = parts[0];
-
-    if (componentFolder === 'index.ts' || componentFolder === 'assets' || componentFolder.includes('.')) return;
-
-    if (debounceTimers.has(componentFolder)) {
-      clearTimeout(debounceTimers.get(componentFolder));
-    }
-
-    debounceTimers.set(
-      componentFolder,
-      setTimeout(() => {
-        debounceTimers.delete(componentFolder);
-        process.chdir(projectDir);
-
-        const folderPath = path.join(componentsDir, componentFolder);
-        const exists = fs.existsSync(folderPath);
-
-        if (!exists) {
-          knownComponentFolders.delete(componentFolder);
-          triggerCodeToFigmaSync(componentFolder, 'delete', projectDir);
-        } else {
-          const isNew = !knownComponentFolders.has(componentFolder);
-          const normalized = codeGenerator.normalizeSingleComponentFolder(componentFolder) || componentFolder;
-          knownComponentFolders.delete(componentFolder);
-          knownComponentFolders.add(normalized);
-          triggerCodeToFigmaSync(normalized, isNew ? 'create' : 'update', projectDir);
-        }
-      }, 600)
-    );
-  });
-
-  if (fs.existsSync(tokensVariablesDir)) {
-    console.log(`[CodeWatcher] Watching for token variable changes in: ${tokensVariablesDir}`);
-    let tokenTimer = null;
-    fs.watch(tokensVariablesDir, { recursive: false }, (eventType, filename) => {
-      if (Date.now() < suppressWatcherUntil) return;
-      if (!filename || !filename.endsWith('.scss')) return;
-      if (tokenTimer) clearTimeout(tokenTimer);
-      tokenTimer = setTimeout(() => {
-        tokenTimer = null;
-        process.chdir(projectDir);
-        console.log(`[CodeWatcher] CHANGED: src/tokens/variables/${filename} -> Re-evaluating token variables & syncing to Figma`);
-        codeParser.invalidateTokenCache();
-        triggerCodeToFigmaSync(lastModifiedComponentFolder || 'button', 'update', projectDir);
-      }, 600);
-    });
-  }
-
-  if (fs.existsSync(pagesDir)) {
-    console.log(`[CodeWatcher] Watching for page changes in: ${pagesDir}`);
-    let pageTimer = null;
-    fs.watch(pagesDir, { recursive: true }, (eventType, filename) => {
-      if (Date.now() < suppressWatcherUntil) return;
-      if (!filename || filename.endsWith('.tmp')) return;
-      const pageFolder = filename.split(/[/\\]/)[0];
-      if (!pageFolder || !pageFolder.endsWith('Page')) return;
-      const slug = codeGenerator.toKebabCase(pageFolder.replace(/Page$/, ''));
-      if (pageTimer) clearTimeout(pageTimer);
-      pageTimer = setTimeout(() => {
-        pageTimer = null;
-        if (fs.existsSync(path.join(componentsDir, slug))) {
-          triggerCodeToFigmaSync(slug, 'update', projectDir);
-        }
-      }, 600);
-    });
-  }
-}
-
-function setupCodeWatcher() {
-  setupCodeWatcherForProject(process.cwd());
-}
-
-// ==========================================
-// Background Poller (Figma REST API fallback)
-// ==========================================
-
-function setupFigmaPoller() {
-  console.log(`[FigmaPoller] Polling Figma REST API every ${POLL_INTERVAL_MS / 1000} seconds...`);
-
-  async function checkFigmaVersion() {
-    if (isFigmaSyncing) return;
-    try {
-      const fileKey = figmaApi.getFileKey();
-      const versions = await figmaApi.getFileVersions(fileKey);
-      const latest = versions.versions?.[0]?.id;
-
-      if (!latest) return;
-
-      if (lastKnownVersion === null) {
-        lastKnownVersion = latest;
-        console.log(`[FigmaPoller] Initialized Figma file version: ${latest}`);
-        return;
-      }
-
-      if (latest !== lastKnownVersion) {
-        console.log(`[FigmaPoller] Detected new Figma file version: ${latest} (was ${lastKnownVersion})`);
-        lastKnownVersion = latest;
-        await triggerFigmaToCodeSync('poller-version-change');
-      }
-    } catch {
-      // Silently skip when working on local copy or offline; WebSocket bridge handles live sync
-    }
-  }
-
-  checkFigmaVersion();
-  setInterval(checkFigmaVersion, POLL_INTERVAL_MS);
 }
 
 // ==========================================
@@ -2439,8 +2402,8 @@ function setupLocalComponentFolderScaffolder() {
       const pascal = codeGenerator.toPascalCase(kebab);
       const pageName = `${pascal}Page`;
       const compDir = path.join(componentsDir, rawFolder);
-      const pageDir = path.join(getPagesDir(), pageName);
-      const basePageDir = path.join(getPagesDir(), `${pascal}BasePage`);
+      const pageDir = path.join(getComponentPagesDir(), pageName);
+      const basePageDir = path.join(getComponentPagesDir(), `${pascal}BasePage`);
       const hasCustomOrGeneratedPage =
         ['button', 'text-area', 'text-field', 'header'].includes(kebab) ||
         fs.existsSync(path.join(pageDir, `${pageName}.tsx`)) ||
@@ -2458,7 +2421,7 @@ function setupLocalComponentFolderScaffolder() {
         knownFolders.delete(rawFolder);
         knownFolders.add(normalized);
         anyScaffolded = true;
-        console.log(`[LocalScaffolder] ⚡ Auto-scaffolded src/components/${normalized}/ (5-file bundle) & src/app/pages/${pageName}/`);
+        console.log(`[LocalScaffolder] ⚡ Auto-scaffolded src/components/${normalized}/ (5-file bundle) & src/app/pages/component-ui/${pageName}/`);
         broadcastToChannel('figma-sync', {
           event: 'LOCAL_COMPONENT_SCAFFOLDED',
           slug: normalized,
@@ -2477,7 +2440,7 @@ function setupLocalComponentFolderScaffolder() {
         suppressWatcherUntil = Date.now() + 2000;
         const pascal = codeGenerator.toPascalCase(prevFolder);
         const pageName = `${pascal}Page`;
-        const pageDir = path.join(getPagesDir(), pageName);
+        const pageDir = path.join(getComponentPagesDir(), pageName);
         if (fs.existsSync(pageDir)) {
           fs.rmSync(pageDir, { recursive: true, force: true });
         }

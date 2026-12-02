@@ -1042,7 +1042,7 @@ function generateComponentFiles(figmaNode, options = {}) {
   const pageName = appPageGenerator.ensureSingleComponentPage(kebabName) || `${pascalName}Page`;
   appPageGenerator.syncAppComponentPages();
 
-  console.log(`[CodeGenerator] Generated 5-file component (${kebabName}.tsx, .types.ts, .scss, .dart, .md) in ${componentDir} & page src/app/pages/${pageName}`);
+  console.log(`[CodeGenerator] Generated 5-file component (${kebabName}.tsx, .types.ts, .scss, .dart, .md) in ${componentDir} & page src/app/pages/component-ui/${pageName}`);
 
   return {
     componentName: pascalName,
@@ -1059,14 +1059,14 @@ function generateComponentFiles(figmaNode, options = {}) {
 
 /**
  * Delete a component from code (removes src/components/<kebab>/, exports in src/components/index.ts,
- * @use in src/components/library.scss, docs snapshot, and src/app/pages/<PageName>Page/)
+ * @use in src/components/library.scss, docs snapshot, and src/app/pages/component-ui/<PageName>Page/)
  */
 function deleteComponentFiles(rawName) {
   const kebabName = toKebabCase(rawName);
   const pascalName = toPascalCase(rawName);
   const componentDir = path.join(getComponentsDir(), kebabName);
   const pageDirName = `${pascalName}Page`;
-  const pageDir = path.join(process.cwd(), 'src', 'app', 'pages', pageDirName);
+  const pageDir = path.join(process.cwd(), 'src', 'app', 'pages', 'component-ui', pageDirName);
 
   let removedAnything = false;
 
@@ -1082,7 +1082,7 @@ function deleteComponentFiles(rawName) {
 
   if (fs.existsSync(pageDir)) {
     fs.rmSync(pageDir, { recursive: true, force: true });
-    console.log(`[PageGenerator] DELETED: Removed page src/app/pages/${pageDirName}`);
+    console.log(`[PageGenerator] DELETED: Removed component page src/app/pages/component-ui/${pageDirName}`);
     removedAnything = true;
   }
 

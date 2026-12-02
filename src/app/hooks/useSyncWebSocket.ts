@@ -4,13 +4,16 @@ import initialSyncHistory from '../../figma/syncHistory.json';
 export type PendingSyncItem = {
   id: string;
   slug: string;
-  itemType?: 'component' | 'figma-page' | 'tokens' | string;
+  kind?: 'component' | 'screen' | string;
+  itemType?: 'component' | 'screen' | 'figma-page' | 'tokens' | string;
   sourceFileKey?: string;
   sourceFileName?: string;
   componentName: string;
   pageName?: string;
   nodeId?: string | null;
   figmaPageName?: string | null;
+  width?: number;
+  height?: number;
   action: 'add' | 'update' | 'delete';
   direction: 'figma-to-code' | 'code-to-figma' | 'figma-to-github';
   title: string;

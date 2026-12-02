@@ -16,10 +16,6 @@ const IGNORED_PAGES = new Set([
   'derpicated items', 'global_token_architecture'
 ]);
 
-let isApplyingCodeUpdate = false;
-let lastVariablesHash = '';
-let lastSelectionHash = '';
-let lastPageComponentsHash = '';
 let allPagesLoaded = false;
 const knownCanvasComponentsByFile = new Map();
 
@@ -79,7 +75,7 @@ function hasNestedComponentOrSet(node) {
   return false;
 }
 
-function isCandidateComponentNode(n, isTopLevel = false) {
+function isCandidateComponentNode(n) {
   if (!n || !n.name || n.type === 'INSTANCE') return false;
   const clean = n.name.trim();
   if (!clean || clean.startsWith('@') || clean.startsWith('_') || clean.startsWith('.') || clean.startsWith('rowAlpha') || clean === 'Component') {
@@ -87,22 +83,26 @@ function isCandidateComponentNode(n, isTopLevel = false) {
   }
   if (clean.includes('=')) return false;
 
-  if (n.type === 'COMPONENT_SET' || n.type === 'COMPONENT') {
-    return true;
-  }
+  // Strict classification: ONLY COMPONENT or COMPONENT_SET are components (kind: "component")
+  return n.type === 'COMPONENT_SET' || n.type === 'COMPONENT';
+}
 
-  // Also allow top-level named FRAMEs that act as standalone components (excluding generic Frame/Group wrappers)
-  if (isTopLevel && n.type === 'FRAME') {
-    if (/^(frame|group|section|rectangle|ellipse|line|vector|image|autolayout|row|column|wrapper|container)\s*\d*$/i.test(clean)) {
-      return false;
-    }
-    if (hasNestedComponentOrSet(n)) {
-      return false;
-    }
-    return true;
+function isCandidateScreenFrame(n) {
+  if (!n || !n.name || n.type !== 'FRAME') return false;
+  const clean = n.name.trim();
+  if (!clean || clean.startsWith('@') || clean.startsWith('_') || clean.startsWith('.')) {
+    return false;
   }
-
-  return false;
+  // Ignore generic unnamed wrapper frames unless they clearly have screen-like dimensions (>= 280x400)
+  const isGenericName = /^(frame|group|section|rectangle|ellipse|line|vector|image|autolayout|row|column|wrapper|container)\s*\d*$/i.test(clean);
+  if (isGenericName && ((n.width || 0) < 280 || (n.height || 0) < 400)) {
+    return false;
+  }
+  // If a top-level frame is just a documentation canvas wrapping master COMPONENT_SET definitions, don't treat it as an app screen
+  if (hasNestedComponentOrSet(n)) {
+    return false;
+  }
+  return true;
 }
 
 // ── Logging & Naming Helpers ────────────────────────────────
@@ -458,6 +458,7 @@ function serializeComponentNode(node, pageName, selectedIds = new Set()) {
 
   return {
     id: node.id,
+    kind: 'component',
     name: node.name,
     type: node.type,
     isSelected: selectedIds.has(node.id),
@@ -480,6 +481,140 @@ function serializeComponentNode(node, pageName, selectedIds = new Set()) {
     documentationLinks: Array.isArray(node.documentationLinks) ? node.documentationLinks : [],
     componentPropertyDefinitions: compPropDefs,
     children: childrenSummary
+  };
+}
+
+function inferFontWeightNumber(fontName) {
+  if (!fontName || fontName === figma.mixed) return 400;
+  const style = String(fontName.style || '').toLowerCase();
+  if (style.includes('black') || style.includes('heavy')) return 800;
+  if (style.includes('bold') && !style.includes('semi')) return 700;
+  if (style.includes('semi') || style.includes('demi')) return 600;
+  if (style.includes('medium')) return 500;
+  if (style.includes('light')) return 300;
+  return 400;
+}
+
+function serializeScreenNodeTree(node, depth = 0, budget = { count: 0 }) {
+  if (!node || depth > 8 || budget.count >= 180) return null;
+  if ('visible' in node && node.visible === false) return null;
+
+  budget.count += 1;
+
+  const base = {
+    id: node.id,
+    name: String(node.name || ''),
+    type: node.type,
+    width: Math.round(node.width || 0),
+    height: Math.round(node.height || 0),
+    x: typeof node.x === 'number' ? Math.round(node.x) : 0,
+    y: typeof node.y === 'number' ? Math.round(node.y) : 0
+  };
+
+  if (node.type === 'TEXT') {
+    const textColor = ('fills' in node) ? extractFirstSolidColor(node.fills) : null;
+    let lineHeightPx = null;
+    try {
+      if (node.lineHeight && typeof node.lineHeight === 'object' && node.lineHeight.unit === 'PIXELS') {
+        lineHeightPx = Math.round(node.lineHeight.value);
+      }
+    } catch {}
+    return {
+      ...base,
+      characters: String(node.characters || ''),
+      fontSize: typeof node.fontSize === 'number' ? Math.round(node.fontSize) : 14,
+      fontWeight: inferFontWeightNumber(node.fontName),
+      fontFamily: (node.fontName && node.fontName !== figma.mixed && node.fontName.family) ? node.fontName.family : 'Inter',
+      textAlign: typeof node.textAlignHorizontal === 'string' ? node.textAlignHorizontal : 'LEFT',
+      lineHeight: lineHeightPx,
+      textColor
+    };
+  }
+
+  const bg = ('fills' in node) ? extractFirstSolidColor(node.fills) : null;
+  const border = ('strokes' in node) ? extractFirstSolidColor(node.strokes) : null;
+  const strokeWeight = ('strokeWeight' in node && typeof node.strokeWeight === 'number') ? node.strokeWeight : 0;
+  const cornerRadius = ('cornerRadius' in node && typeof node.cornerRadius === 'number') ? Math.round(node.cornerRadius) : 0;
+
+  const extra = {
+    layoutMode: 'layoutMode' in node ? node.layoutMode : 'NONE',
+    primaryAxisAlignItems: 'primaryAxisAlignItems' in node ? node.primaryAxisAlignItems : undefined,
+    counterAxisAlignItems: 'counterAxisAlignItems' in node ? node.counterAxisAlignItems : undefined,
+    itemSpacing: 'itemSpacing' in node && typeof node.itemSpacing === 'number' ? Math.round(node.itemSpacing) : 0,
+    paddingTop: 'paddingTop' in node && typeof node.paddingTop === 'number' ? Math.round(node.paddingTop) : 0,
+    paddingRight: 'paddingRight' in node && typeof node.paddingRight === 'number' ? Math.round(node.paddingRight) : 0,
+    paddingBottom: 'paddingBottom' in node && typeof node.paddingBottom === 'number' ? Math.round(node.paddingBottom) : 0,
+    paddingLeft: 'paddingLeft' in node && typeof node.paddingLeft === 'number' ? Math.round(node.paddingLeft) : 0,
+    cornerRadius,
+    backgroundColor: bg,
+    borderColor: border,
+    strokeWeight
+  };
+
+  if (node.type === 'INSTANCE') {
+    try {
+      if (node.componentProperties && typeof node.componentProperties === 'object') {
+        const simpleProps = {};
+        for (const [k, v] of Object.entries(node.componentProperties)) {
+          simpleProps[k.replace(/#[^#]*$/, '')] = v?.value;
+        }
+        extra.componentProperties = simpleProps;
+      }
+    } catch {}
+  }
+
+  const children = [];
+  if ('children' in node && Array.isArray(node.children)) {
+    for (const child of node.children) {
+      if (budget.count >= 180) break;
+      const ser = serializeScreenNodeTree(child, depth + 1, budget);
+      if (ser) children.push(ser);
+    }
+  }
+  if (children.length > 0) {
+    extra.children = children;
+  }
+
+  return { ...base, ...extra };
+}
+
+function serializeScreenFrame(frame, pageName, selectedIds = new Set()) {
+  const textNodes = findAllTextChildren(frame);
+  const textSnippets = [];
+  for (const t of textNodes) {
+    const chars = String(t.characters || '').replace(/\s+/g, ' ').trim();
+    if (chars && !textSnippets.includes(chars)) {
+      textSnippets.push(chars.slice(0, 120));
+      if (textSnippets.length >= 24) break;
+    }
+  }
+  const primaryText = textNodes[0] || null;
+  const childCount = ('children' in frame && Array.isArray(frame.children)) ? frame.children.length : 0;
+  const tree = serializeScreenNodeTree(frame, 0, { count: 0 });
+
+  return {
+    id: frame.id,
+    kind: 'screen',
+    name: frame.name,
+    type: frame.type,
+    isSelected: selectedIds.has(frame.id),
+    pageName,
+    width: Math.round(frame.width || 360),
+    height: Math.round(frame.height || 760),
+    layoutMode: 'layoutMode' in frame ? frame.layoutMode : 'VERTICAL',
+    cornerRadius: ('cornerRadius' in frame && typeof frame.cornerRadius === 'number') ? Math.round(frame.cornerRadius) : 0,
+    paddingLeft: 'paddingLeft' in frame ? Math.round(frame.paddingLeft) : 0,
+    paddingRight: 'paddingRight' in frame ? Math.round(frame.paddingRight) : 0,
+    paddingTop: 'paddingTop' in frame ? Math.round(frame.paddingTop) : 0,
+    paddingBottom: 'paddingBottom' in frame ? Math.round(frame.paddingBottom) : 0,
+    itemSpacing: 'itemSpacing' in frame ? Math.round(frame.itemSpacing) : 0,
+    fontSize: (primaryText && typeof primaryText.fontSize === 'number') ? Math.round(primaryText.fontSize) : 14,
+    backgroundColor: ('fills' in frame) ? extractFirstSolidColor(frame.fills) : null,
+    textColor: (primaryText && 'fills' in primaryText) ? extractFirstSolidColor(primaryText.fills) : null,
+    borderColor: ('strokes' in frame) ? extractFirstSolidColor(frame.strokes) : null,
+    childCount,
+    textSnippets,
+    tree
   };
 }
 
@@ -564,6 +699,7 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
   const knownCanvasComponents = getKnownCanvasMap(fileMeta.fileKey);
   const { tokenMap, rawVariables, localStyles, hasLocalVariables } = await extractFigmaVariablesPayload();
   const components = [];
+  const screens = [];
   const pages = [];
   const selectedItems = [];
   const selectedIds = new Set(figma.currentPage.selection.map(s => s.id));
@@ -576,26 +712,38 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
       variantData.parentComponentId = sel.parent.id;
       selectedItems.push(variantData);
       selectedItems.push(serializeComponentNode(sel.parent, figma.currentPage.name, selectedIds));
-    } else {
+    } else if (sel.type === 'COMPONENT' || sel.type === 'COMPONENT_SET') {
       selectedItems.push(serializeComponentNode(sel, figma.currentPage.name, selectedIds));
     }
   }
 
   const collectFromPage = (page) => {
     if (isIgnoredPageName(page.name)) return;
-    const pageMap = new Map();
+    const pageCompMap = new Map();
+    const pageScreenMap = new Map();
+
     const visit = (n, isTopLevel = false) => {
       if (!n || n.type === 'INSTANCE') return;
       if (n.type === 'SECTION' && 'children' in n && Array.isArray(n.children)) {
         for (const sc of n.children) visit(sc, true);
         return;
       }
-      if (isCandidateComponentNode(n, isTopLevel)) {
+      // 1. Strict Component classification (COMPONENT / COMPONENT_SET only)
+      if (isCandidateComponentNode(n)) {
         const serialized = serializeComponentNode(n, page.name, selectedIds);
         const key = toKebabTokenName(String(serialized.name || '').replace(/^\d+[\.\s_-]+/, '')) || serialized.id;
-        const existing = pageMap.get(key);
+        const existing = pageCompMap.get(key);
         if (!existing || (serialized.type === 'COMPONENT_SET' && existing.type !== 'COMPONENT_SET')) {
-          pageMap.set(key, serialized);
+          pageCompMap.set(key, serialized);
+        }
+        return;
+      }
+      // 2. Strict Screen / UI Page classification (Top-level FRAMEs that are not component wrappers)
+      if (isTopLevel && isCandidateScreenFrame(n)) {
+        const serializedScreen = serializeScreenFrame(n, page.name, selectedIds);
+        const key = toKebabTokenName(String(serializedScreen.name || '').replace(/^\d+[\.\s_-]+/, '')) || serializedScreen.id;
+        if (!pageScreenMap.has(key)) {
+          pageScreenMap.set(key, serializedScreen);
         }
         return;
       }
@@ -606,10 +754,13 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
     if ('children' in page && Array.isArray(page.children)) {
       for (const child of page.children) visit(child, true);
     }
-    for (const comp of pageMap.values()) {
+    for (const comp of pageCompMap.values()) {
       components.push(comp);
     }
-    pages.push(serializePageStructure(page, pageMap.size, selectedIds));
+    for (const scr of pageScreenMap.values()) {
+      screens.push(scr);
+    }
+    pages.push(serializePageStructure(page, pageCompMap.size, selectedIds));
   };
 
   const isFullScan = (
@@ -663,6 +814,7 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
       pushToGithub,
       allPageNames,
       pages,
+      screens,
       fileKey: fileMeta.fileKey,
       rawFileKey: fileMeta.rawFileKey,
       fileName: fileMeta.fileName,
@@ -679,7 +831,7 @@ async function exportFullFigmaState(reason = 'manual', options = {}) {
     }
   });
 
-  log(`📤 Exported [${fileMeta.fileName}] ${pages.length} page(s), ${components.length} component(s), ${rawVariables.length} variable(s)${deletedComponents.length ? ` (-${deletedComponents.length} deleted)` : ''} (${reason})`);
+  log(`📤 Exported [${fileMeta.fileName}] ${components.length} component(s), ${screens.length} screen(s), ${rawVariables.length} variable(s)${deletedComponents.length ? ` (-${deletedComponents.length} deleted)` : ''} (${reason})`);
 }
 
 // ── Code ➔ Figma: Canvas & Variable Mutation Helpers ────────
@@ -918,7 +1070,6 @@ figma.ui.onmessage = async (msg) => {
 
     // ── DELETE component & dedicated page from canvas (Code ➔ Figma)
     case 'ACTION_DELETE_COMPONENT': {
-      isApplyingCodeUpdate = true;
       const knownCanvasComponents = getKnownCanvasMap(getFileMetadata().fileKey);
       try {
         await ensureAllPagesLoaded();
@@ -1024,15 +1175,14 @@ figma.ui.onmessage = async (msg) => {
             timestamp: new Date().toISOString()
           }
         });
-      } finally {
-        setTimeout(() => { isApplyingCodeUpdate = false; }, 1500);
+      } catch (err) {
+        log(`⚠ Delete error: ${err.message}`);
       }
       break;
     }
 
     // ── UPDATE / CREATE component on canvas (Code ➔ Figma) ──
     case 'ACTION_UPDATE_COMPONENT': {
-      isApplyingCodeUpdate = true;
       const knownCanvasComponents = getKnownCanvasMap(getFileMetadata().fileKey);
       try {
         const {
@@ -1219,8 +1369,8 @@ figma.ui.onmessage = async (msg) => {
             timestamp: new Date().toISOString()
           }
         });
-      } finally {
-        setTimeout(() => { isApplyingCodeUpdate = false; }, 1500);
+      } catch (err) {
+        log(`⚠ Update error: ${err.message}`);
       }
       break;
     }

@@ -1,0 +1,18 @@
+// ButtonPage inherits the unified 3-section component-ui layout from ../ComponentDocTemplate.scss.
+.comp-matrix-wrap--dark {
+  .comp-matrix-table {
+    th {
+      background: #1e293b;
+      color: #cbd5e1;
+      border-color: #334155;
+    }
+
+    td {
+      border-color: #334155;
+    }
+
+    .comp-matrix-label {
+      color: #f8fafc;
+    }
+  }
+}

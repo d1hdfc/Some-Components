@@ -8,49 +8,9 @@ const figmaApi = require('./figma-rest-api.cjs');
 const codeGenerator = require('./code-generator.cjs');
 const codeParser = require('./code-parser.cjs');
 const gitSync = require('./git-sync.cjs');
+const { IGNORED_PAGES, loadSyncState, saveSyncState } = require('./sync-utils.cjs');
 
-const getStateFile = () => path.join(process.cwd(), '.sync-state.json');
 const getComponentsDir = () => path.join(process.cwd(), 'src', 'components');
-
-const IGNORED_PAGES = new Set([
-  'Variables',
-  'Thumbnail',
-  'Get started',
-  'Changelog',
-  'Understanding the version',
-  '-------------',
-  '---------',
-  '------',
-  '----------',
-  'Colors',
-  'Spatial tokens',
-  'Grid & Columns',
-  'Typography',
-  'Global Size',
-  'Accessibility',
-  'Border',
-  'Radius',
-  'Gradient',
-  'Elevation',
-  'derpicated items',
-  'global_token_architecture'
-]);
-
-function loadSyncState() {
-  const stateFile = getStateFile();
-  if (fs.existsSync(stateFile)) {
-    try {
-      return JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-    } catch {
-      // ignore
-    }
-  }
-  return { version: null, components: {} };
-}
-
-function saveSyncState(state) {
-  fs.writeFileSync(getStateFile(), JSON.stringify(state, null, 2), 'utf8');
-}
 
 function isUIComponent(node, pageName) {
   if (IGNORED_PAGES.has(pageName)) return false;

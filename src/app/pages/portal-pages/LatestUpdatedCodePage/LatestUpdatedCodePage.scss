@@ -1,0 +1,426 @@
+.timeline-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.timeline-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 22px 24px;
+  background: var(--portal-surface-elevated);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius-lg);
+  box-shadow: var(--portal-shadow);
+
+  h1 {
+    margin: 6px 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--portal-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--portal-text-secondary);
+    max-width: 640px;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+
+.timeline-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--portal-accent);
+}
+
+.timeline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--portal-radius-md);
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &--navy {
+    background: var(--portal-navy);
+    color: #ffffff;
+    &:hover { background: var(--portal-navy-hover); }
+  }
+
+  &--primary {
+    background: var(--portal-accent);
+    color: #ffffff;
+    &:hover { background: var(--portal-accent-hover); }
+  }
+
+  &--ghost {
+    background: var(--portal-surface);
+    color: var(--portal-text);
+    border-color: var(--portal-border);
+    &:hover { background: var(--portal-surface-subtle); }
+  }
+}
+
+/* Main Chronological Timeline Card */
+.timeline-shell {
+  padding: 20px 22px 24px;
+  background: var(--portal-surface-elevated);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius-lg);
+  box-shadow: var(--portal-shadow);
+}
+
+.timeline-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--portal-border);
+}
+
+.timeline-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--portal-surface-subtle);
+  border: 1px solid var(--portal-border);
+}
+
+.timeline-tab {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--portal-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--portal-surface-elevated);
+    color: var(--portal-accent);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+}
+
+.timeline-search {
+  min-width: 260px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--portal-radius-md);
+  border: 1px solid var(--portal-border);
+  background: var(--portal-surface);
+  color: var(--portal-text);
+  font-size: 12.5px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--portal-accent);
+    box-shadow: 0 0 0 3px var(--portal-accent-ring);
+  }
+}
+
+.timeline-empty {
+  padding: 32px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--portal-text-muted);
+  border: 1px dashed var(--portal-border);
+  border-radius: var(--portal-radius-md);
+}
+
+/* Vertical Timeline List */
+.timeline-list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 26px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--portal-border);
+  }
+}
+
+.timeline-item {
+  position: relative;
+  padding-bottom: 16px;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.timeline-node {
+  position: absolute;
+  left: -25px;
+  top: 16px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--portal-surface-elevated);
+  box-shadow: 0 0 0 1px var(--portal-border);
+
+  &--added { background: var(--portal-success); }
+  &--updated { background: var(--portal-accent); }
+  &--deleted { background: var(--portal-danger); }
+}
+
+.timeline-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--portal-surface);
+  border: 1px solid var(--portal-border);
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--portal-border-strong);
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  &__slug {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--portal-text);
+  }
+
+  &__summary {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--portal-text-secondary);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+
+.timeline-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+
+  &--added { background: var(--portal-success-soft); color: var(--portal-success); }
+  &--updated { background: var(--portal-accent-soft); color: var(--portal-accent); }
+  &--deleted { background: var(--portal-danger-soft); color: var(--portal-danger); }
+}
+
+.timeline-code-tag,
+.timeline-file-chip {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: var(--portal-surface-subtle);
+  color: var(--portal-text-secondary);
+  border: 1px solid var(--portal-border);
+}
+
+.timeline-dir-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--portal-text-muted);
+}
+
+.timeline-time {
+  font-size: 11.5px;
+  color: var(--portal-text-muted);
+  white-space: nowrap;
+}
+
+.timeline-files {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.timeline-diff-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--portal-border);
+  background: var(--portal-surface-subtle);
+  color: var(--portal-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--portal-accent);
+  }
+}
+
+.timeline-diffs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--portal-border);
+}
+
+.timeline-diff-box {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--portal-border);
+  background: #0f172a;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    background: #1e293b;
+    color: #cbd5e1;
+    font-size: 11.5px;
+
+    span {
+      text-transform: uppercase;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+  }
+
+  pre {
+    margin: 0;
+    padding: 10px 0;
+    overflow-x: auto;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #e2e8f0;
+  }
+}
+
+.timeline-diff-line {
+  display: block;
+  padding: 0 12px;
+
+  &.is-add {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+  }
+
+  &.is-del {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+  }
+}
+
+/* Active Bundles Section */
+.timeline-bundles {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  background: var(--portal-surface-elevated);
+  border: 1px solid var(--portal-border);
+  border-radius: var(--portal-radius-lg);
+  box-shadow: var(--portal-shadow);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+
+    h2 {
+      margin: 0 0 3px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--portal-text);
+    }
+
+    p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--portal-text-secondary);
+    }
+  }
+}
+
+.timeline-bundle-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.timeline-bundle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: var(--portal-radius-md);
+  border: 1px solid var(--portal-border);
+  background: var(--portal-surface);
+  color: var(--portal-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  code {
+    font-size: 11px;
+    color: var(--portal-text-muted);
+  }
+
+  &.is-active {
+    border-color: var(--portal-accent);
+    background: var(--portal-accent-soft);
+    color: var(--portal-accent);
+
+    code {
+      color: var(--portal-accent);
+    }
+  }
+}

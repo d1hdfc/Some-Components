@@ -1016,8 +1016,13 @@
             ? 'action-pill--delete'
             : 'action-pill--update';
         const pillLabel = action === 'add' ? '+ ADD' : action === 'delete' ? '- DELETE' : '~ UPDATE';
+        const isScreen = item.kind === 'screen' || item.itemType === 'screen';
         const isFigmaPage = item.itemType === 'figma-page';
-        const typeTag = isFigmaPage ? '<span class="action-pill action-pill--page">FIGMA PAGE</span>' : '';
+        const typeTag = isScreen
+          ? '<span class="action-pill action-pill--page">SCREEN</span>'
+          : isFigmaPage
+            ? '<span class="action-pill action-pill--page">FIGMA PAGE</span>'
+            : '';
         const filesHtml = (Array.isArray(item.files) ? item.files : [])
           .slice(0, 4)
           .map((f) => `<span class="file-chip">${escapeHtml(f.split('/').pop() || f)}</span>`)

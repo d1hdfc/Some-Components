@@ -1,6 +1,205 @@
 {
-  "lastUpdated": "2026-11-30T08:30:51.170Z",
+  "lastUpdated": "2026-12-02T08:47:07.251Z",
   "entries": [
+    {
+      "id": "sync-screen-login-page-1796201220446",
+      "timestamp": "2026-12-02T08:47:00.173Z",
+      "direction": "figma-to-code",
+      "action": "added",
+      "kind": "screen",
+      "slug": "login-page",
+      "componentName": "login page",
+      "pageName": "LoginPagePage",
+      "fileKey": "local:testing",
+      "fileName": "Testing",
+      "summary": "login-page: generate dedicated UI screen page in src/app/pages/screen-ui/LoginPagePage/ (360×760) from \"Testing / login page\"",
+      "details": [
+        "Figma Screen: \"login page\" (360×760) in \"Testing / login page\"",
+        "Generated LoginPageScreen.tsx, LoginPagePage.scss, LoginPagePage.html, LoginPagePage.dart & LoginPagePage.tsx in src/app/pages/screen-ui/LoginPagePage/"
+      ],
+      "files": [
+        {
+          "path": "src/app/pages/screen-ui/LoginPagePage/LoginPageScreen.tsx",
+          "ext": "tsx",
+          "action": "added",
+          "diff": "+ Generated interactive React Screen LoginPageScreen (360×760)"
+        },
+        {
+          "path": "src/app/pages/screen-ui/LoginPagePage/LoginPagePage.scss",
+          "ext": "scss",
+          "action": "added",
+          "diff": "+ Generated token-bound stylesheet LoginPagePage.scss"
+        },
+        {
+          "path": "src/app/pages/screen-ui/LoginPagePage/LoginPagePage.html",
+          "ext": "html",
+          "action": "added",
+          "diff": "+ Generated semantic HTML markup LoginPagePage.html"
+        },
+        {
+          "path": "src/app/pages/screen-ui/LoginPagePage/LoginPagePage.dart",
+          "ext": "dart",
+          "action": "added",
+          "diff": "+ Generated Flutter screen widget LoginPagePage.dart"
+        }
+      ]
+    },
+    {
+      "id": "sync-screen-login-page-2-1796201220956",
+      "timestamp": "2026-12-02T08:47:00.173Z",
+      "direction": "figma-to-code",
+      "action": "added",
+      "kind": "screen",
+      "slug": "login-page-2",
+      "componentName": "login page 2",
+      "pageName": "LoginPage2Page",
+      "fileKey": "local:testing",
+      "fileName": "Testing",
+      "summary": "login-page-2: generate dedicated UI screen page in src/app/pages/screen-ui/LoginPage2Page/ (360×760) from \"Testing / login page 2\"",
+      "details": [
+        "Figma Screen: \"login page 2\" (360×760) in \"Testing / login page 2\"",
+        "Generated LoginPage2Screen.tsx, LoginPage2Page.scss, LoginPage2Page.html, LoginPage2Page.dart & LoginPage2Page.tsx in src/app/pages/screen-ui/LoginPage2Page/"
+      ],
+      "files": [
+        {
+          "path": "src/app/pages/screen-ui/LoginPage2Page/LoginPage2Screen.tsx",
+          "ext": "tsx",
+          "action": "added",
+          "diff": "+ Generated interactive React Screen LoginPage2Screen (360×760)"
+        },
+        {
+          "path": "src/app/pages/screen-ui/LoginPage2Page/LoginPage2Page.scss",
+          "ext": "scss",
+          "action": "added",
+          "diff": "+ Generated token-bound stylesheet LoginPage2Page.scss"
+        },
+        {
+          "path": "src/app/pages/screen-ui/LoginPage2Page/LoginPage2Page.html",
+          "ext": "html",
+          "action": "added",
+          "diff": "+ Generated semantic HTML markup LoginPage2Page.html"
+        },
+        {
+          "path": "src/app/pages/screen-ui/LoginPage2Page/LoginPage2Page.dart",
+          "ext": "dart",
+          "action": "added",
+          "diff": "+ Generated Flutter screen widget LoginPage2Page.dart"
+        }
+      ]
+    },
+    {
+      "id": "sync-del-screen-login-1796201222522",
+      "timestamp": "2026-12-02T08:47:00.173Z",
+      "direction": "figma-to-code",
+      "action": "deleted",
+      "kind": "screen",
+      "slug": "login",
+      "componentName": "Login",
+      "pageName": "LoginPage",
+      "fileKey": "local:testing",
+      "fileName": "Testing",
+      "summary": "login: removed UI Screen LoginPage because it was deleted in \"Testing\"",
+      "details": [
+        "Deleted src/app/pages/screen-ui/LoginPage/ and unregistered from src/figma/syncedScreens.json"
+      ],
+      "files": [
+        {
+          "path": "src/app/pages/screen-ui/LoginPage/LoginPage.tsx",
+          "ext": "tsx",
+          "action": "deleted",
+          "diff": "- Deleted UI Screen LoginPage"
+        }
+      ]
+    },
+    {
+      "id": "c2f-updated-login-1796126861031",
+      "timestamp": "2026-12-01T12:07:39.534Z",
+      "direction": "code-to-figma",
+      "action": "updated",
+      "slug": "login",
+      "componentName": "Login",
+      "pageName": "LoginPage",
+      "summary": "login: update corner radius (0px → 1440px); height (760px → 14px) on Figma canvas",
+      "details": [
+        "corner radius (0px → 1440px)",
+        "height (760px → 14px)"
+      ],
+      "files": [
+        {
+          "path": "src/components/login/login.scss",
+          "ext": "scss",
+          "action": "updated",
+          "diff": "-   small: (\n-     height: var(--button-size-small-height, var(--layout-size-4xl)),\n-     line-height: var(--font-line-height-paragraph-xsm)\n-   ),\n-   medium: (\n-     height: var(--button-size-medium-height, var(--layout-size-5xl)),\n-     font-size: var(--font-size-paragraph-sm)),\n-     line-height: var(--font-line-height-paragraph-md)\n-   ),\n-   large: (\n-     height: var(--button-size-large-height, var(--layout-size-6xl)),\n-     line-height: var(--font-line-height-paragraph-lg)\n-   )\n-   primary: (\n-     background: var(--button-primary-background-color-default, var(--surface-primary-base)),\n-     hover-background: var(--button-primary-background-color-hover, var(--surface-primary-dark))"
+        },
+        {
+          "path": "src/components/login/login.md",
+          "ext": "md",
+          "action": "updated",
+          "diff": "+ <!-- Generated by scripts/docs-generator.cjs. Manual edits are overwritten on the next Figma sync. -->\n+ <!-- docs-source: figma -->\n+ # Login\n+ _No description set in Figma._\n+ > Last updated: 2026-12-01T11:13:39.570Z\n+ ## Overview\n+ | Field | Value |\n+ | --- | --- |\n+ | Figma name | Login |\n+ | Figma file | Testing |\n+ | Node ID | 2001:1675 |\n+ | Node type | FRAME |\n+ | Figma page | login page |\n+ | Variants | 0 |\n+ | Code folder | `src/components/login/` |\n+ ## Text elements"
+        },
+        {
+          "path": "src/app/pages/LoginPage/LoginPage.tsx",
+          "ext": "tsx",
+          "action": "updated",
+          "diff": "+ // Generated by scripts/code-generator.cjs.\n+ import { componentDocumentation } from '../../shared/componentRegistry';\n+ import { ComponentDocTemplate } from '../../shared/ComponentDocTemplate';\n+ import './LoginPage.scss';\n+ export const componentSlug = \"login\";\n+ export function LoginPage() {\n+   const component = componentDocumentation.find((entry) => entry.slug === componentSlug);\n+   return component ? <ComponentDocTemplate component={component} /> : null;\n+ }\n+ export default LoginPage;"
+        }
+      ]
+    },
+    {
+      "id": "sync-add-login-1796123624676",
+      "timestamp": "2026-12-01T11:13:39.506Z",
+      "direction": "figma-to-code",
+      "action": "added",
+      "slug": "login",
+      "componentName": "Login",
+      "pageName": "LoginPage",
+      "fileKey": "local:testing",
+      "fileName": "Testing",
+      "summary": "login: scaffold 5-file bundle in src/components/login/ & register LoginPage in portal sidebar",
+      "details": [
+        "Source Figma file: \"Testing\" (local:testing)",
+        "Create src/components/login/login.tsx, .types.ts, .scss, .dart, .md",
+        "Create src/app/pages/LoginPage/LoginPage.tsx, .ts, .scss & register route #login"
+      ],
+      "files": [
+        {
+          "path": "src/components/login/login.tsx",
+          "ext": "tsx",
+          "action": "added",
+          "diff": "+ // Generated from Figma by scripts/code-generator.cjs.\n+ import React from 'react';\n+ import type { LoginProps } from './login.types';\n+ import './login.scss';\n+ const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');\n+ export const Login: React.FC<LoginProps> = ({\n+   children = '12:30',\n+   size = 'medium',\n+   variant = 'primary',\n+   disabled = false,\n+   loading = false,\n+   fullWidth = false,\n+   className,\n+   ...rest"
+        },
+        {
+          "path": "src/components/login/login.types.ts",
+          "ext": "ts",
+          "action": "added",
+          "diff": "+ // Generated from Figma by scripts/code-generator.cjs.\n+ import type React from 'react';\n+ export type LoginVariant = 'primary' | 'secondary' | 'tertiary' | 'outlined';\n+ export type LoginSize = 'small' | 'medium' | 'large';\n+ export interface LoginProps extends React.HTMLAttributes<HTMLDivElement> {\n+   children?: React.ReactNode;\n+   variant?: LoginVariant;\n+   size?: LoginSize;\n+   disabled?: boolean;\n+   loading?: boolean;\n+   fullWidth?: boolean;\n+   className?: string;\n+ }"
+        },
+        {
+          "path": "src/components/login/login.scss",
+          "ext": "scss",
+          "action": "added",
+          "diff": "+ @use 'sass:map';\n+ $login-sizes: (\n+   small: (\n+     height: var(--button-size-small-height, var(--layout-size-4xl)),\n+     padding: var(--button-size-small-padding-x, var(--layout-spacing-md)),\n+     radius: var(--button-size-small-radius, var(--layout-radius-xs)),\n+     gap: var(--button-size-small-gap, var(--layout-spacing-xs)),\n+     font-size: var(--button-size-small-font-size, var(--font-size-paragraph-xsm)),\n+     line-height: var(--font-line-height-paragraph-xsm)\n+   ),\n+   medium: (\n+     height: var(--button-size-medium-height, var(--layout-size-5xl)),\n+     padding: var(--button-size-medium-padding-x, var(--global-scale-0)),\n+     radius: var(--button-size-medium-radius, var(--layout-radius-3xs)),"
+        },
+        {
+          "path": "src/components/login/login.dart",
+          "ext": "dart",
+          "action": "added",
+          "diff": "+ import 'package:flutter/material.dart';\n+ enum UILoginVariant { primary, secondary, tertiary, outlined }\n+ enum UILoginSize { small, medium, large }\n+ /// Auto-generated Flutter widget for [Login] from Figma.\n+ class UILogin extends StatelessWidget {\n+   final String label;\n+   final Widget? child;\n+   final VoidCallback? onPressed;\n+   final UILoginVariant variant;\n+   final UILoginSize size;\n+   final bool isDisabled;\n+   final bool isLoading;\n+   final bool isFullWidth;\n+   final Widget? leadingIcon;"
+        },
+        {
+          "path": "src/components/login/login.md",
+          "ext": "md",
+          "action": "added",
+          "diff": "+ <!-- Generated by scripts/docs-generator.cjs. Manual edits are overwritten on the next Figma sync. -->\n+ <!-- docs-source: figma -->\n+ # Login\n+ _No description set in Figma._\n+ > Last updated: 2026-12-01T11:13:39.570Z\n+ ## Overview\n+ | Field | Value |\n+ | --- | --- |\n+ | Figma name | Login |\n+ | Figma file | Testing |\n+ | Node ID | 2001:1675 |\n+ | Node type | FRAME |\n+ | Figma page | login page |\n+ | Variants | 0 |"
+        },
+        {
+          "path": "src/app/pages/LoginPage/LoginPage.tsx",
+          "ext": "tsx",
+          "action": "added",
+          "diff": "+ // Generated by scripts/code-generator.cjs.\n+ import { componentDocumentation } from '../../shared/componentRegistry';\n+ import { ComponentDocTemplate } from '../../shared/ComponentDocTemplate';\n+ import './LoginPage.scss';\n+ export const componentSlug = \"login\";\n+ export function LoginPage() {\n+   const component = componentDocumentation.find((entry) => entry.slug === componentSlug);\n+   return component ? <ComponentDocTemplate component={component} /> : null;\n+ }\n+ export default LoginPage;"
+        }
+      ]
+    },
     {
       "id": "sync-tokens-1796027417479",
       "timestamp": "2026-11-30T08:30:17.186Z",
@@ -1471,263 +1670,6 @@
           "ext": "md",
           "action": "updated",
           "diff": "- npm install @d1hdfc/Some-Components@main\n- import { InputArea } from '@d1hdfc/Some-Components';\n- import '@d1hdfc/Some-Components/style.css';\n+ npm install @d1hdfc/ui-components@main\n+ import { InputArea } from '@d1hdfc/ui-components';\n+ import '@d1hdfc/ui-components/style.css';"
-        }
-      ]
-    },
-    {
-      "id": "sync-add-input-area-2-1795590371291",
-      "timestamp": "2026-11-25T07:06:00.050Z",
-      "direction": "figma-to-code",
-      "action": "added",
-      "slug": "input-area-2",
-      "componentName": "InputArea2",
-      "pageName": "InputArea2Page",
-      "summary": "input-area-2: scaffold 5-file bundle in src/components/input-area-2/ & register InputArea2Page in portal sidebar",
-      "details": [
-        "Create src/components/input-area-2/input-area-2.tsx, .types.ts, .scss, .dart, .md",
-        "Create src/app/pages/InputArea2Page/InputArea2Page.tsx, .ts, .scss & register route #input-area-2"
-      ],
-      "files": [
-        {
-          "path": "src/components/input-area-2/input-area-2.tsx",
-          "ext": "tsx",
-          "action": "added",
-          "diff": "+ // Generated from Figma by scripts/code-generator.cjs.\n+ import React from 'react';\n+ import type { InputArea2Props } from './input-area-2.types';\n+ import './input-area-2.scss';\n+ const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');\n+ export const InputArea2: React.FC<InputArea2Props> = ({\n+   children = 'Label',\n+   size = 'medium',\n+   variant = 'primary',\n+   disabled = false,\n+   loading = false,\n+   fullWidth = false,\n+   className,\n+   ...rest"
-        },
-        {
-          "path": "src/components/input-area-2/input-area-2.types.ts",
-          "ext": "ts",
-          "action": "added",
-          "diff": "+ // Generated from Figma by scripts/code-generator.cjs.\n+ import type React from 'react';\n+ export type InputArea2Variant = 'primary' | 'secondary' | 'tertiary' | 'outlined';\n+ export type InputArea2Size = 'small' | 'medium';\n+ export interface InputArea2Props extends React.HTMLAttributes<HTMLDivElement> {\n+   children?: React.ReactNode;\n+   variant?: InputArea2Variant;\n+   size?: InputArea2Size;\n+   disabled?: boolean;\n+   loading?: boolean;\n+   fullWidth?: boolean;\n+   className?: string;\n+ }"
-        },
-        {
-          "path": "src/components/input-area-2/input-area-2.scss",
-          "ext": "scss",
-          "action": "added",
-          "diff": "+ @use 'sass:map';\n+ $input-area-2-sizes: (\n+   small: (\n+     height: var(--button-size-small-height),\n+     padding: var(--button-size-small-padding-x),\n+     radius: var(--button-size-small-radius),\n+     gap: var(--button-size-small-gap),\n+     font-size: var(--button-size-small-font-size),\n+     line-height: var(--font-line-height-paragraph-xsm)\n+   ),\n+   medium: (\n+     height: var(--button-size-medium-height),\n+     padding: var(--button-size-medium-padding-x),\n+     radius: var(--button-size-medium-radius),"
-        },
-        {
-          "path": "src/components/input-area-2/input-area-2.dart",
-          "ext": "dart",
-          "action": "added",
-          "diff": "+ import 'package:flutter/material.dart';\n+ enum UIInputArea2Variant { primary, secondary, tertiary, outlined }\n+ enum UIInputArea2Size { small, medium }\n+ /// Auto-generated Flutter widget for [InputArea2] from Figma.\n+ class UIInputArea2 extends StatelessWidget {\n+   final String label;\n+   final Widget? child;\n+   final VoidCallback? onPressed;\n+   final UIInputArea2Variant variant;\n+   final UIInputArea2Size size;\n+   final bool isDisabled;\n+   final bool isLoading;\n+   final bool isFullWidth;\n+   final Widget? leadingIcon;"
-        },
-        {
-          "path": "src/components/input-area-2/input-area-2.md",
-          "ext": "md",
-          "action": "added",
-          "diff": "+ <!-- Generated by scripts/docs-generator.cjs. Manual edits are overwritten on the next Figma sync. -->\n+ <!-- docs-source: figma -->\n+ # InputArea2\n+ _No description set in Figma._\n+ > Last updated: 2026-11-25T07:06:10.579Z\n+ ## Overview\n+ | Field | Value |\n+ | --- | --- |\n+ | Figma name | Input-Area 2 |\n+ | Node ID | 8134:1134 |\n+ | Node type | COMPONENT_SET |\n+ | Figma page | Input-Area 2 |\n+ | Variants | 16 |\n+ | Code folder | `src/components/input-area-2/` |"
-        },
-        {
-          "path": "src/app/pages/InputArea2Page/InputArea2Page.tsx",
-          "ext": "tsx",
-          "action": "added",
-          "diff": "+ // Generated by scripts/code-generator.cjs.\n+ import { componentDocumentation } from '../ComponentPage/componentRegistry';\n+ import { ComponentPage } from '../ComponentPage/ComponentPage';\n+ import './InputArea2Page.scss';\n+ export const componentSlug = \"input-area-2\";\n+ export function InputArea2Page() {\n+   const component = componentDocumentation.find((entry) => entry.slug === componentSlug);\n+   return component ? <ComponentPage component={component} /> : null;\n+ }\n+ export default InputArea2Page;"
-        }
-      ]
-    },
-    {
-      "id": "sync-tokens-1795522061474",
-      "timestamp": "2026-11-24T12:07:41.301Z",
-      "direction": "figma-to-code",
-      "action": "updated",
-      "slug": "tokens",
-      "componentName": "Design Tokens",
-      "pageName": "semantics.scss",
-      "summary": "tokens: updated --button-size-small-height (var(--global-scale-2175) → var(--layout-size-4xl)), --button-size-medium-height (var(--global-scale-2875) → var(--layout-size-5xl)), --button-size-small-padding-x (var(--global-scale-0) → var(--layout-spacing-md)) (+8 more)",
-      "details": [
-        "--button-size-small-height (var(--global-scale-2175) → var(--layout-size-4xl))",
-        "--button-size-medium-height (var(--global-scale-2875) → var(--layout-size-5xl))",
-        "--button-size-small-padding-x (var(--global-scale-0) → var(--layout-spacing-md))",
-        "--button-size-small-radius (var(--layout-radius-3xs) → var(--layout-radius-sm))",
-        "--button-size-small-gap (var(--layout-spacing-sm) → var(--layout-spacing-2xs))",
-        "--button-size-medium-padding-x (var(--global-scale-0) → var(--layout-spacing-lg))",
-        "--button-size-medium-radius (var(--layout-radius-3xs) → var(--layout-radius-md))",
-        "--button-size-medium-gap (var(--layout-spacing-md) → var(--layout-spacing-xs))",
-        "--button-size-large-padding-x (var(--layout-spacing-5xl) → var(--layout-spacing-xl))",
-        "--button-size-large-gap (var(--global-scale-0) → var(--layout-spacing-xs))",
-        "--button-primary-background-color-default (var(--global-colors-violet-200) → var(--surface-static-error))"
-      ],
-      "files": [
-        {
-          "path": "src/tokens/variables/semantics.scss",
-          "ext": "scss",
-          "action": "updated",
-          "diff": "+ --button-size-small-height (var(--global-scale-2175) → var(--layout-size-4xl))\n+ --button-size-medium-height (var(--global-scale-2875) → var(--layout-size-5xl))\n+ --button-size-small-padding-x (var(--global-scale-0) → var(--layout-spacing-md))\n+ --button-size-small-radius (var(--layout-radius-3xs) → var(--layout-radius-sm))\n+ --button-size-small-gap (var(--layout-spacing-sm) → var(--layout-spacing-2xs))\n+ --button-size-medium-padding-x (var(--global-scale-0) → var(--layout-spacing-lg))\n+ --button-size-medium-radius (var(--layout-radius-3xs) → var(--layout-radius-md))\n+ --button-size-medium-gap (var(--layout-spacing-md) → var(--layout-spacing-xs))\n+ --button-size-large-padding-x (var(--layout-spacing-5xl) → var(--layout-spacing-xl))\n+ --button-size-large-gap (var(--global-scale-0) → var(--layout-spacing-xs))"
-        }
-      ]
-    },
-    {
-      "id": "sync-upd-button-1795522070090",
-      "timestamp": "2026-11-24T12:07:41.301Z",
-      "direction": "figma-to-code",
-      "action": "updated",
-      "slug": "button",
-      "componentName": "Button",
-      "pageName": "ButtonPage",
-      "summary": "button: updated medium height (230px → 40px); medium horizontal padding (0px → 16px) (+67 more)",
-      "details": [
-        "medium height (230px → 40px)",
-        "medium horizontal padding (0px → 16px)",
-        "medium corner radius (0px → 12px)",
-        "medium gap (12px → 0px)",
-        "small height (174px → 36px)",
-        "small horizontal padding (0px → 12px)",
-        "small corner radius (0px → 8px)",
-        "small gap (8px → 0px)",
-        "xsmall gap (2px → 0px)",
-        "Base Text color: #1C3FCA → #FFFFFF",
-        "Base Border color: — → #FFFFFF",
-        "Variant size=Large, style=Primary, state=Default, type=Default — Text color: #1C3FCA → #FFFFFF",
-        "Variant size=Large, style=Primary, state=Default, type=Default — Border color: — → #FFFFFF",
-        "Variant size=Large, style=Primary, state=Focus, type=Default — Width × Height: 154px × 48px → 195px × 48px",
-        "Variant size=Large, style=Primary, state=Focus, type=Default — Padding: 0px 20px 0px 20px → 0px 40px 0px 40px",
-        "Variant size=Large, style=Primary, state=Focus, type=Default — Background: #D61C53 → #C7B9FF",
-        "Variant size=Large, style=Primary, state=Focus, type=Default — Border color: — → #FFFFFF",
-        "Variant size=Large, style=Primary, state=Default, type=Gradient — Width × Height: 154px × 48px → 195px × 48px",
-        "Variant size=Large, style=Primary, state=Default, type=Gradient — Padding: 0px 20px 0px 20px → 0px 40px 0px 40px",
-        "Variant size=Large, style=Primary, state=Focus, type=Gradient — Width × Height: 154px × 48px → 195px × 48px",
-        "Variant size=Large, style=Primary, state=Focus, type=Gradient — Padding: 0px 20px 0px 20px → 0px 40px 0px 40px",
-        "Variant size=Large, style=Primary, state=Default, type=White — Width × Height: 154px × 48px → 195px × 48px",
-        "Variant size=Large, style=Primary, state=Default, type=White — Padding: 0px 20px 0px 20px → 0px 40px 0px 40px",
-        "Variant size=Large, style=Primary, state=Focus, type=White — Width × Height: 154px × 48px → 195px × 48px",
-        "Variant size=Large, style=Primary, state=Focus, type=White — Padding: 0px 20px 0px 20px → 0px 40px 0px 40px",
-        "Variant size=Medium, style=Primary, state=Default, type=White — Width × Height: 131px × 40px → 124px × 230px",
-        "Variant size=Medium, style=Primary, state=Default, type=White — Padding: 0px 16px 0px 16px → 0px 0px 0px 0px",
-        "Variant size=Medium, style=Primary, state=Default, type=White — Gap: 0px → 12px",
-        "Variant size=Medium, style=Primary, state=Default, type=White — Corner radius: 12px → 0px",
-        "Variant size=Medium, style=Primary, state=Focus, type=White — Width × Height: 131px × 40px → 124px × 230px",
-        "Variant size=Medium, style=Primary, state=Focus, type=White — Padding: 0px 16px 0px 16px → 0px 0px 0px 0px",
-        "Variant size=Medium, style=Primary, state=Focus, type=White — Gap: 0px → 12px",
-        "Variant size=Medium, style=Primary, state=Focus, type=White — Corner radius: 12px → 0px",
-        "Variant size=Medium, style=Primary, state=Hover, type=White — Width × Height: 131px × 40px → 124px × 230px",
-        "Variant size=Medium, style=Primary, state=Hover, type=White — Padding: 0px 16px 0px 16px → 0px 0px 0px 0px",
-        "Variant size=Medium, style=Primary, state=Hover, type=White — Gap: 0px → 12px",
-        "Variant size=Medium, style=Primary, state=Hover, type=White — Corner radius: 12px → 0px",
-        "Variant size=Medium, style=Primary, state=Pressed, type=White — Width × Height: 131px × 40px → 124px × 230px",
-        "Variant size=Medium, style=Primary, state=Pressed, type=White — Padding: 0px 16px 0px 16px → 0px 0px 0px 0px",
-        "Variant size=Medium, style=Primary, state=Pressed, type=White — Gap: 0px → 12px",
-        "Variant size=Medium, style=Primary, state=Pressed, type=White — Corner radius: 12px → 0px",
-        "Variant size=Medium, style=Primary, state=Disabled, type=White — Width × Height: 131px × 40px → 124px × 230px",
-        "Variant size=Medium, style=Primary, state=Disabled, type=White — Padding: 0px 16px 0px 16px → 0px 0px 0px 0px",
-        "Variant size=Medium, style=Primary, state=Disabled, type=White — Gap: 0px → 12px",
-        "Variant size=Medium, style=Primary, state=Disabled, type=White — Corner radius: 12px → 0px",
-        "Variant size=Small, style=Primary, state=Default, type=White — Width × Height: 117px × 36px → 110px × 174px",
-        "Variant size=Small, style=Primary, state=Default, type=White — Padding: 0px 12px 0px 12px → 0px 0px 0px 0px",
-        "Variant size=Small, style=Primary, state=Default, type=White — Gap: 0px → 8px",
-        "Variant size=Small, style=Primary, state=Default, type=White — Corner radius: 8px → 0px",
-        "Variant size=Small, style=Primary, state=Focus, type=White — Width × Height: 117px × 36px → 110px × 174px",
-        "Variant size=Small, style=Primary, state=Focus, type=White — Padding: 0px 12px 0px 12px → 0px 0px 0px 0px",
-        "Variant size=Small, style=Primary, state=Focus, type=White — Gap: 0px → 8px",
-        "Variant size=Small, style=Primary, state=Focus, type=White — Corner radius: 8px → 0px",
-        "Variant size=Small, style=Primary, state=Hover, type=White — Width × Height: 117px × 36px → 110px × 174px",
-        "Variant size=Small, style=Primary, state=Hover, type=White — Padding: 0px 12px 0px 12px → 0px 0px 0px 0px",
-        "Variant size=Small, style=Primary, state=Hover, type=White — Gap: 0px → 8px",
-        "Variant size=Small, style=Primary, state=Hover, type=White — Corner radius: 8px → 0px",
-        "Variant size=Small, style=Primary, state=Pressed, type=White — Width × Height: 117px × 36px → 110px × 174px",
-        "Variant size=Small, style=Primary, state=Pressed, type=White — Padding: 0px 12px 0px 12px → 0px 0px 0px 0px",
-        "Variant size=Small, style=Primary, state=Pressed, type=White — Gap: 0px → 8px",
-        "Variant size=Small, style=Primary, state=Pressed, type=White — Corner radius: 8px → 0px",
-        "Variant size=Small, style=Primary, state=Disabled, type=White — Width × Height: 117px × 36px → 110px × 174px",
-        "Variant size=Small, style=Primary, state=Disabled, type=White — Padding: 0px 12px 0px 12px → 0px 0px 0px 0px",
-        "Variant size=Small, style=Primary, state=Disabled, type=White — Gap: 0px → 8px",
-        "Variant size=Small, style=Primary, state=Disabled, type=White — Corner radius: 8px → 0px",
-        "Variant size=Xsmall, style=Primary, state=Default, type=White — Width × Height: 95px × 28px → 99px × 28px",
-        "Variant size=Xsmall, style=Primary, state=Default, type=White — Gap: 0px → 2px",
-        "Variant size=Xsmall, style=Primary, state=Focus, type=White — Width × Height: 95px × 28px → 99px × 28px",
-        "Variant size=Xsmall, style=Primary, state=Focus, type=White — Gap: 0px → 2px",
-        "large horizontal padding (20px → 40px)",
-        "large gap (4px → 0px)",
-        "primary background color (#D61C53 → #C7B9FF)",
-        "medium gap (4px → 0px)",
-        "small gap (2px → 0px)"
-      ],
-      "files": [
-        {
-          "path": "src/components/button/button.md",
-          "ext": "md",
-          "action": "updated",
-          "diff": "- | Medium | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px |\n- | Small | 117px × 36px | 0px 12px 0px 12px | 0px | 8px | 14px |\n- | Xsmall | 95px × 28px | 0px 8px 0px 8px | 0px | 8px | 12px |\n- | Text color | #1C3FCA |\n- | Border color | — |\n- | size=Large, style=Primary, state=Default, type=Default | 154px × 48px | 0px 40px 0px 40px | 0px | 12px | 18px | #C7B9FF | #1C3FCA | — |\n- | size=Large, style=Primary, state=Default, type=Gradient | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | — | #FFFFFF | — |\n- | size=Large, style=Primary, state=Default, type=White | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |\n- | size=Large, style=Primary, state=Focus, type=Default | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #D61C53 | #FFFFFF | — |\n- | size=Large, style=Primary, state=Focus, type=Gradient | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | — | #FFFFFF | — |\n- | size=Large, style=Primary, state=Focus, type=White | 154px × 48px | 0px 20px 0px 20px | 0px | 12px | 18px | #FFFFFF | #1C3FCA | — |\n- | size=Medium, style=Primary, state=Default, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |\n- | size=Medium, style=Primary, state=Disabled, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #9CB4F7 | — |\n- | size=Medium, style=Primary, state=Focus, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |\n- | size=Medium, style=Primary, state=Hover, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |\n- | size=Medium, style=Primary, state=Pressed, type=White | 131px × 40px | 0px 16px 0px 16px | 0px | 12px | 16px | #FFFFFF | #1C3FCA | — |"
-        }
-      ]
-    },
-    {
-      "id": "c2f-del-button-2-1795521496147",
-      "timestamp": "2026-11-24T11:58:15.868Z",
-      "direction": "code-to-figma",
-      "action": "deleted",
-      "slug": "button-2",
-      "componentName": "Button 2",
-      "pageName": "Button2Page",
-      "summary": "button-2: remove from Figma canvas (page \"Button 2\") because it was deleted in local code",
-      "details": [
-        "Remove \"Button 2\" component/frame & page \"Button 2\" from Figma canvas",
-        "Clean up any remaining references in src/components/index.ts & src/app/pages/Button2Page"
-      ],
-      "files": [
-        {
-          "path": "src/components/button-2/button-2.tsx",
-          "ext": "tsx",
-          "action": "deleted",
-          "diff": "- // Generated from Figma by scripts/code-generator.cjs.\n- import React from 'react';\n- import type { Button2Props } from './button-2.types';\n- import './button-2.scss';\n- const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');\n- export const Button2: React.FC<Button2Props> = ({\n-   children = 'Button',\n-   size = 'medium',\n-   variant = 'primary',\n-   disabled = false,"
-        },
-        {
-          "path": "src/components/button-2/button-2.types.ts",
-          "ext": "ts",
-          "action": "deleted",
-          "diff": "- // Generated from Figma by scripts/code-generator.cjs.\n- import type React from 'react';\n- export type Button2Variant = 'primary' | 'secondary' | 'tertiary' | 'link' | 'default' | 'icon' | 'gradient' | 'white';\n- export type Button2Size = 'large' | 'medium' | 'small' | 'xsmall';\n- export interface Button2Props extends React.ButtonHTMLAttributes<HTMLButtonElement> {\n-   children?: React.ReactNode;\n-   variant?: Button2Variant;\n-   size?: Button2Size;\n-   disabled?: boolean;\n-   loading?: boolean;"
-        },
-        {
-          "path": "src/components/button-2/button-2.scss",
-          "ext": "scss",
-          "action": "deleted",
-          "diff": "- @use 'sass:map';\n- $button-2-sizes: (\n-   small: (\n-     height: var(--button-size-small-height),\n-     padding: var(--button-size-small-padding-x),\n-     radius: var(--button-size-small-radius),\n-     gap: var(--button-size-small-gap),\n-     font-size: var(--button-size-small-font-size),\n-     line-height: var(--font-line-height-paragraph-xsm)\n-   ),"
-        },
-        {
-          "path": "src/components/button-2/button-2.dart",
-          "ext": "dart",
-          "action": "deleted",
-          "diff": "- import 'package:flutter/material.dart';\n- enum UIButton2Variant { primary, secondary, tertiary, link, default, icon, gradient, white }\n- enum UIButton2Size { large, medium, small, xsmall }\n- /// Auto-generated Flutter widget for [Button2] from Figma.\n- class UIButton2 extends StatelessWidget {\n-   final String label;\n-   final Widget? child;\n-   final VoidCallback? onPressed;\n-   final UIButton2Variant variant;\n-   final UIButton2Size size;"
-        }
-      ]
-    },
-    {
-      "id": "c2f-del-button-copy-1795521496656",
-      "timestamp": "2026-11-24T11:58:15.868Z",
-      "direction": "code-to-figma",
-      "action": "deleted",
-      "slug": "button-copy",
-      "componentName": "ButtonCopy",
-      "pageName": "ButtonCopyPage",
-      "summary": "button-copy: remove from Figma canvas (page \"ButtonCopy\") because it was deleted in local code",
-      "details": [
-        "Remove \"ButtonCopy\" component/frame & page \"ButtonCopy\" from Figma canvas",
-        "Clean up any remaining references in src/components/index.ts & src/app/pages/ButtonCopyPage"
-      ],
-      "files": [
-        {
-          "path": "src/components/button-copy/button-copy.tsx",
-          "ext": "tsx",
-          "action": "deleted",
-          "diff": "- import React from 'react';\n- import type { ButtonCopyProps, ButtonCopyVisualType } from './button-copy.types';\n- const chevronLeft =\n-   'data:image/svg+xml;utf8,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%20%3Cg%20id%3D%22Icon%2FArrow%2FChevron%20Left%22%3E%20%3Cpath%20id%3D%221%22%20d%3D%22M15.0191%203.5507C15.3119%203.25786%2015.7868%203.25797%2016.0797%203.5507C16.3726%203.84359%2016.3726%204.31835%2016.0797%204.61125L9.55964%2011.1313C9.08289%2011.6082%209.0831%2012.3929%209.55964%2012.87L16.0797%2019.3901C16.3725%2019.6829%2016.3724%2020.1577%2016.0797%2020.4506C15.7868%2020.7435%2015.312%2020.7435%2015.0191%2020.4506L8.49909%2013.9306C7.43677%2012.8677%207.43655%2011.1335%208.49909%2010.0707L15.0191%203.5507Z%22%20fill%3D%22white%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E';\n- const chevronRight =\n-   'data:image/svg+xml;utf8,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%20%3Cg%20id%3D%22Icon%2FArrow%2FChevron%20Right%22%3E%20%3Cpath%20id%3D%221%22%20d%3D%22M7.92187%203.55078C8.21477%203.25789%208.68953%203.25789%208.98242%203.55078L15.5024%2010.0708C16.5652%2011.1336%2016.565%2012.8677%2015.5024%2013.9307L8.98242%2020.4507C8.68953%2020.7436%208.21477%2020.7436%207.92187%2020.4507C7.6293%2020.1578%207.62909%2019.6829%207.92187%2019.3901L14.4419%2012.8701C14.9187%2012.393%2014.9189%2011.6083%2014.4419%2011.1313L7.92187%204.61133C7.62898%204.31844%207.62898%203.84367%207.92187%203.55078Z%22%20fill%3D%22white%22%2F%3E%20%3C%2Fg%3E%20%3C%2Fsvg%3E';\n- const cx = (...parts: Array<string | false | undefined>) => parts.filter(Boolean).join(' ');\n- const VISUAL_TYPES = new Set<ButtonCopyVisualType>(['default', 'icon', 'gradient', 'white']);\n- const renderIcon = (\n-   icon: boolean | React.ReactNode,"
-        },
-        {
-          "path": "src/components/button-copy/button-copy.types.ts",
-          "ext": "ts",
-          "action": "deleted",
-          "diff": "- import React from 'react';\n- export type ButtonCopySize = 'xsmall' | 'small' | 'medium' | 'large';\n- export type ButtonCopyVariant = 'primary' | 'secondary' | 'tertiary' | 'link';\n- export type ButtonCopyState = 'default' | 'hover' | 'pressed' | 'disabled' | 'focus';\n- export type ButtonCopyVisualType = 'default' | 'icon' | 'gradient' | 'white';\n- export interface ButtonCopyProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {\n-   children?: React.ReactNode;\n-   size?: ButtonCopySize;\n-   variant?: ButtonCopyVariant;\n-   state?: ButtonCopyState;"
-        },
-        {
-          "path": "src/components/button-copy/button-copy.scss",
-          "ext": "scss",
-          "action": "deleted",
-          "diff": "- @use 'sass:map';\n- $button-sizes: (\n-   large: (\n-     height: var(--button-size-large-height),\n-     padding: var(--button-size-large-padding-x),\n-     radius: var(--button-size-large-radius),\n-     gap: var(--button-size-large-gap),\n-     font-size: var(--button-size-large-font-size),\n-     icon-size: var(--button-size-large-icon-size)\n-   ),"
-        },
-        {
-          "path": "src/components/button-copy/button-copy.dart",
-          "ext": "dart",
-          "action": "deleted",
-          "diff": "- import 'package:flutter/material.dart';\n- enum UIButtonVariant { primary, secondary, tertiary, outlined, link, default, white, gradient, icon }\n- enum UIButtonSize { small, medium, large, xsmall }\n- /// Auto-generated Flutter widget for [Button] from Figma.\n- class UIButtonCopy extends StatelessWidget {\n-   final String label;\n-   final Widget? child;\n-   final VoidCallback? onPressed;\n-   final UIButtonVariant variant;\n-   final UIButtonSize size;"
         }
       ]
     }

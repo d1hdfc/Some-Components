@@ -1,23 +1,32 @@
 import { useEffect, useState } from 'react';
 import type { ComponentType } from 'react';
-import { ButtonPage } from './pages/ButtonPage/ButtonPage';
-import { DashboardPage } from './pages/DashboardPage/DashboardPage';
-import { HeaderPage } from './pages/HeaderPage/HeaderPage';
-import { InstallationAndTokenPage } from './pages/InstallationAndTokenPage/InstallationAndTokenPage';
-import { LatestUpdatedCodePage } from './pages/LatestUpdatedCodePage/LatestUpdatedCodePage';
-import { SidebarPage } from './pages/SidebarPage/SidebarPage';
-import { ComponentDocTemplate } from './shared/ComponentDocTemplate';
-import { FigmaScreenPageTemplate } from './shared/FigmaScreenPageTemplate';
-import { componentDocumentation, syncedFigmaPages } from './shared/componentRegistry';
-import { SyncConfirmModal } from './shared/SyncConfirmModal';
-import { SyncToast } from './shared/SyncToast';
+import { ButtonPage } from './pages/component-ui/ButtonPage/ButtonPage';
+import { DashboardPage } from './pages/portal-pages/DashboardPage/DashboardPage';
+import { HeaderPage } from './pages/portal-pages/HeaderPage/HeaderPage';
+import { InstallationAndTokenPage } from './pages/portal-pages/InstallationAndTokenPage/InstallationAndTokenPage';
+import { LatestUpdatedCodePage } from './pages/portal-pages/LatestUpdatedCodePage/LatestUpdatedCodePage';
+import { SidebarPage } from './pages/portal-pages/SidebarPage/SidebarPage';
+import { ComponentDocTemplate } from './pages/component-ui/ComponentDocTemplate';
+import { FigmaScreenPageTemplate } from './pages/screen-ui/FigmaScreenPageTemplate';
+import {
+  componentDocumentation,
+  syncedFigmaPages,
+  syncedFigmaScreens
+} from './hooks/portalRegistry';
+import { SyncConfirmModal } from './pages/portal-pages/SyncConfirmModal';
+import { SyncToast } from './pages/portal-pages/SyncToast';
 import { useSyncWebSocket } from './hooks/useSyncWebSocket';
 
 const componentPageModules = import.meta.glob<{
   componentSlug?: string;
+  default?: ComponentType;
+}>('./pages/component-ui/*Page/*Page.tsx', { eager: true });
+
+const screenPageModules = import.meta.glob<{
+  screenSlug?: string;
   figmaPageSlug?: string;
   default?: ComponentType;
-}>('./pages/*Page/*Page.tsx', { eager: true });
+}>('./pages/screen-ui/*Page/*Page.tsx', { eager: true });
 
 const componentPages = new Map(
   Object.values(componentPageModules)
@@ -27,8 +36,16 @@ const componentPages = new Map(
     .map(({ componentSlug, default: Page }) => [componentSlug, Page])
 );
 
+const dedicatedScreenPages = new Map(
+  Object.values(screenPageModules)
+    .filter((mod): mod is { screenSlug: string; default: ComponentType } =>
+      Boolean(mod.screenSlug && mod.default)
+    )
+    .map(({ screenSlug, default: Page }) => [screenSlug, Page])
+);
+
 const figmaScreenPages = new Map(
-  Object.values(componentPageModules)
+  Object.values(screenPageModules)
     .filter((mod): mod is { figmaPageSlug: string; default: ComponentType } =>
       Boolean(mod.figmaPageSlug && mod.default)
     )
@@ -98,6 +115,13 @@ export default function App() {
       return matchedComponent.routeSlug;
     }
 
+    const matchedScreen = syncedFigmaScreens.find(
+      (scr) => rawHash === scr.slug.toLowerCase()
+    );
+    if (matchedScreen) {
+      return matchedScreen.slug;
+    }
+
     const matchedFigmaPage = syncedFigmaPages.find(
       (fp) => rawHash === fp.slug.toLowerCase()
     );
@@ -128,6 +152,7 @@ export default function App() {
             rawHash === component.slug.toLowerCase() ||
             rawHash === component.routeSlug.toLowerCase()
         ) ||
+        syncedFigmaScreens.some((scr) => rawHash === scr.slug.toLowerCase()) ||
         syncedFigmaPages.some((fp) => rawHash === fp.slug.toLowerCase());
 
       // Allow in-page section anchor links (e.g. #playground, #figma-matrix, #api) to scroll within the active page
@@ -160,12 +185,26 @@ export default function App() {
     ? componentPages.get(genericComponent.slug)
     : undefined;
 
-  const matchedFigmaPage =
+  const matchedScreen =
     !isDashboardPage &&
       !isLatestUpdatedCodePage &&
       !isInstallationAndTokenPage &&
       !isButtonPage &&
       !genericComponent
+      ? syncedFigmaScreens.find((scr) => scr.slug === currentPage)
+      : undefined;
+
+  const DedicatedUiScreenPage = matchedScreen
+    ? dedicatedScreenPages.get(matchedScreen.slug)
+    : undefined;
+
+  const matchedFigmaPage =
+    !isDashboardPage &&
+      !isLatestUpdatedCodePage &&
+      !isInstallationAndTokenPage &&
+      !isButtonPage &&
+      !genericComponent &&
+      !matchedScreen
       ? syncedFigmaPages.find((fp) => fp.slug === currentPage)
       : undefined;
 
@@ -212,6 +251,8 @@ export default function App() {
           ) : (
             <ComponentDocTemplate component={genericComponent} />
           )
+        ) : matchedScreen && DedicatedUiScreenPage ? (
+          <DedicatedUiScreenPage />
         ) : matchedFigmaPage ? (
           DedicatedFigmaScreenPage ? (
             <DedicatedFigmaScreenPage />

@@ -263,7 +263,7 @@ function parseSassMap(scss, mapName) {
     const body = mapMatch[1].slice(bodyStart, index - 1);
     entryRe.lastIndex = index;
     result[key] = {};
-    const propRe = /([\w-]+)\s*:\s*((?:var\([^)]*\)|rgba?\([^)]*\)|[^,\r\n()])+)/g;
+    const propRe = /([\w-]+)\s*:\s*((?:var\((?:[^()]|\([^()]*\))*\)|rgba?\([^)]*\)|[^,\r\n()])+)/g;
     let prop;
     while ((prop = propRe.exec(body)) !== null) {
       const propName = prop[1].trim();
